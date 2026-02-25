@@ -1,0 +1,1918 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+
+// ================= 替代原 Lucide 图标的 FontAwesome 映射组件 =================
+const FAIcon = ({ icon, size, className }) => <i className={`fa-solid ${icon} ${className || ''}`} style={{ fontSize: size }}></i>;
+
+// 通用图标
+const Trophy = (props) => <FAIcon icon="fa-trophy" {...props} />;
+const Crown = (props) => <FAIcon icon="fa-crown" {...props} />;
+const Play = (props) => <FAIcon icon="fa-play" {...props} />;
+const CheckCircle2 = (props) => <FAIcon icon="fa-circle-check" {...props} />;
+const Medal = (props) => <FAIcon icon="fa-medal" {...props} />;
+const CalendarDays = (props) => <FAIcon icon="fa-calendar-days" {...props} />;
+const Lock = (props) => <FAIcon icon="fa-lock" {...props} />;
+const RefreshCw = (props) => <FAIcon icon="fa-arrows-rotate" {...props} />;
+const AlertCircle = (props) => <FAIcon icon="fa-circle-exclamation" {...props} />;
+const Search = (props) => <FAIcon icon="fa-magnifying-glass" {...props} />;
+const Download = (props) => <FAIcon icon="fa-download" {...props} />;
+const HelpCircle = (props) => <FAIcon icon="fa-circle-question" {...props} />;
+const XCircle = (props) => <FAIcon icon="fa-circle-xmark" {...props} />;
+const Award = (props) => <FAIcon icon="fa-award" {...props} />;
+const Edit = (props) => <FAIcon icon="fa-pen-to-square" {...props} />;
+const Tv = (props) => <FAIcon icon="fa-tv" {...props} />;
+const Printer = (props) => <FAIcon icon="fa-print" {...props} />;
+const FileDown = (props) => <FAIcon icon="fa-file-export" {...props} />;
+const FileUp = (props) => <FAIcon icon="fa-file-import" {...props} />;
+const UserMinus = (props) => <FAIcon icon="fa-user-slash" {...props} />;
+const Eye = (props) => <FAIcon icon="fa-eye" {...props} />;
+const SettingsIcon = (props) => <FAIcon icon="fa-gear" {...props} />;
+const PaperPlane = (props) => <FAIcon icon="fa-paper-plane" {...props} />;
+const Plus = (props) => <FAIcon icon="fa-plus" {...props} />;
+const FileBox = (props) => <FAIcon icon="fa-box-archive" {...props} />;
+
+// 国际象棋专属图标 (核心替换)
+const Chess = (props) => <FAIcon icon="fa-chess" {...props} />;
+const ChessBishop = (props) => <FAIcon icon="fa-chess-bishop" {...props} />;
+const ChessBoard = (props) => <FAIcon icon="fa-chess-board" {...props} />;
+const ChessKing = (props) => <FAIcon icon="fa-chess-king" {...props} />;
+const ChessKnight = (props) => <FAIcon icon="fa-chess-knight" {...props} />;
+const ChessPawn = (props) => <FAIcon icon="fa-chess-pawn" {...props} />;
+const ChessQueen = (props) => <FAIcon icon="fa-chess-queen" {...props} />;
+const ChessRook = (props) => <FAIcon icon="fa-chess-rook" {...props} />;
+
+
+// 常量定义：班级列表
+const CLASSES = [
+  '1A', '1B', '1C', '1D', '1E',
+  '2A', '2B', '2C', '2D', '2E',
+  '3A', '3B', '3C', '3D', '3E',
+  '4A', '4B', '4C', '4D',
+  '5A', '5B', '5C', '5D', '5E',
+  '6A', '6B', '6C'
+];
+
+// 测试用的预置数据 (用于 Dummy 赛事)
+const initialDummyPlayers = [
+  { id: 'dp1', name: '张伟', englishName: 'ZHANG WEI', className: '1A', parentPhone: '0123456781', group: 'boys', withdrawn: false },
+  { id: 'dp2', name: '王强', englishName: 'WANG QIANG', className: '2B', parentPhone: '0123456782', group: 'boys', withdrawn: false },
+  { id: 'dp3', name: '李浩', englishName: 'LI HAO', className: '3C', parentPhone: '0123456783', group: 'boys', withdrawn: false },
+  { id: 'dp4', name: '刘洋', englishName: 'LIU YANG', className: '4D', parentPhone: '0123456784', group: 'boys', withdrawn: false },
+  { id: 'dp11', name: '王芳', englishName: 'WANG FANG', className: '1C', parentPhone: '0198765431', group: 'girls', withdrawn: false },
+  { id: 'dp12', name: '李娜', englishName: 'LI NA', className: '2D', parentPhone: '0198765432', group: 'girls', withdrawn: false },
+  { id: 'dp13', name: '张敏', englishName: 'ZHANG MIN', className: '3E', parentPhone: '0198765433', group: 'girls', withdrawn: false },
+  { id: 'dp14', name: '刘静', englishName: 'LIU JING', className: '4B', parentPhone: '0198765434', group: 'girls', withdrawn: false },
+];
+
+const DUMMY_TOURNAMENT = {
+  id: 't_dummy_admin_test_2026',
+  name: '【内部培训测试】2026模拟棋王赛',
+  date: new Date().toISOString().split('T')[0],
+  phase: 'active', 
+  isDummy: true, 
+  players: initialDummyPlayers,
+  matches: [
+    { id: 'm_d1', p1: 'dp1', p2: 'dp2', group: 'boys', result: 'p1_win', round: 1 },
+    { id: 'm_d2', p1: 'dp3', p2: 'dp4', group: 'boys', result: 'draw', round: 1 },
+    { id: 'm_d3', p1: 'dp11', p2: 'dp12', group: 'girls', result: 'p2_win', round: 1 },
+    { id: 'm_d4', p1: 'dp13', p2: 'dp14', group: 'girls', result: 'pending', round: 1 }
+  ]
+};
+
+const initialTournaments = [
+  {
+    id: 't_default_1',
+    name: '2026年新廊华小棋王公开赛',
+    date: new Date().toISOString().split('T')[0],
+    phase: 'registration',
+    isDummy: false,
+    players: [],
+    matches: []
+  }
+];
+
+const DEFAULT_SETTINGS = {
+  classes: CLASSES,
+  telegramUrl: 'https://t.me/+您的邀请链接'
+};
+
+// ================= GAS 云端配置 =================
+const GAS_URL = "YOUR_GAS_WEB_APP_URL"; 
+
+// 核心积分与破同分计算算法 (瑞士制标准)
+const getGroupLeaderboard = (groupPlayers, groupMatches) => {
+  let stats = groupPlayers.map(p => {
+    let points = 0, wins = 0, losses = 0, draws = 0, played = 0, bwg = 0;
+    let opponents = [];
+    let matchResults = [];
+
+    let playerMatches = groupMatches.filter(m => (m.p1 === p.id || m.p2 === p.id) && m.result !== 'pending');
+    playerMatches.sort((a,b) => (a.round || 0) - (b.round || 0) || a.id.localeCompare(b.id));
+
+    playerMatches.forEach(m => {
+      played++;
+      let isP1 = m.p1 === p.id;
+      let oppId = isP1 ? m.p2 : m.p1;
+      let resultScore = 0;
+
+      if (m.result === 'p1_win' || m.result === 'p1_forfeit_win') {
+        if(isP1) { wins++; points+=1; resultScore=1; } else { losses++; resultScore=0; }
+      } else if (m.result === 'p2_win' || m.result === 'p2_forfeit_win') {
+        if(!isP1) { wins++; points+=1; resultScore=1; if(m.result==='p2_win') bwg++; } else { losses++; resultScore=0; }
+      } else if (m.result === 'draw') {
+        draws++; points+=0.5; resultScore=0.5;
+      } else if (m.result === 'double_forfeit') {
+        losses++; resultScore=0;
+      }
+
+      if (oppId !== 'BYE') opponents.push({ id: oppId, resultScore });
+      matchResults.push(resultScore);
+    });
+
+    let ps = 0;
+    let runningPoints = 0;
+    matchResults.forEach(r => { runningPoints += r; ps += runningPoints; });
+
+    return { ...p, points, wins, losses, draws, played, bwg, ps, opponents };
+  });
+
+  stats = stats.map(s => {
+    let bh = 0;
+    let oppPointsArr = [];
+    let sb = 0;
+
+    s.opponents.forEach(opp => {
+      let oppStat = stats.find(x => x.id === opp.id);
+      let oppPts = oppStat ? oppStat.points : 0;
+      bh += oppPts; 
+      oppPointsArr.push(oppPts);
+      if (opp.resultScore === 1) sb += oppPts;
+      else if (opp.resultScore === 0.5) sb += oppPts * 0.5;
+    });
+
+    let bhc1 = bh;
+    if (oppPointsArr.length > 0) bhc1 = bh - Math.min(...oppPointsArr);
+
+    return { ...s, bh, bhc1, sb };
+  });
+
+  let pointGroups = {};
+  stats.forEach(s => {
+    if(!pointGroups[s.points]) pointGroups[s.points] = [];
+    pointGroups[s.points].push(s.id);
+  });
+
+  stats = stats.map(s => {
+    let tiedOpponents = pointGroups[s.points].filter(id => id !== s.id);
+    let de_score = 0;
+    s.opponents.forEach(opp => { if (tiedOpponents.includes(opp.id)) de_score += opp.resultScore; });
+    return { ...s, de: tiedOpponents.length > 0 ? de_score : '-' };
+  });
+
+  stats.sort((a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+
+    let a_de = 0, b_de = 0;
+    let headToHead = groupMatches.filter(m => (m.p1 === a.id && m.p2 === b.id) || (m.p1 === b.id && m.p2 === a.id));
+    headToHead.forEach(m => {
+      if (m.result === 'pending') return;
+      if (m.result === 'p1_win' || m.result === 'p1_forfeit_win') { if(m.p1 === a.id) a_de += 1; else if(m.p1 === b.id) b_de += 1; }
+      else if (m.result === 'p2_win' || m.result === 'p2_forfeit_win') { if(m.p2 === a.id) a_de += 1; else if(m.p2 === b.id) b_de += 1; }
+      else if (m.result === 'draw') { a_de += 0.5; b_de += 0.5; }
+    });
+    if (b_de !== a_de) return b_de - a_de;
+
+    if (b.bhc1 !== a.bhc1) return b.bhc1 - a.bhc1;
+    if (b.bh !== a.bh) return b.bh - a.bh;
+    if (b.sb !== a.sb) return b.sb - a.sb;
+    if (b.ps !== a.ps) return b.ps - a.ps;
+    if (b.bwg !== a.bwg) return b.bwg - a.bwg;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    
+    return 0;
+  });
+
+  return stats;
+};
+
+const getPlayerNameUtility = (id, players) => {
+  if (id === 'BYE') return '轮空 (BYE)';
+  return players.find(p => p.id === id)?.name || '未知选手';
+};
+
+// ================= 全局背景装饰组件 =================
+const ChessBackground = () => (
+  <div className="absolute inset-0 overflow-hidden pointer-events-none z-0 print:hidden">
+    <div className="absolute top-[-5%] left-[-2%] text-slate-200/40 text-[20rem] sm:text-[25rem] transform -rotate-12 select-none"><FAIcon icon="fa-chess-knight" /></div>
+    <div className="absolute bottom-[-5%] right-[-2%] text-slate-200/30 text-[25rem] sm:text-[30rem] transform rotate-12 select-none"><FAIcon icon="fa-chess-king" /></div>
+    <div className="absolute top-[40%] left-[30%] text-slate-200/20 text-[8rem] sm:text-[10rem] transform rotate-45 select-none"><FAIcon icon="fa-chess-pawn" /></div>
+    <div className="absolute top-[20%] right-[20%] text-slate-200/20 text-[12rem] sm:text-[15rem] transform -rotate-12 select-none"><FAIcon icon="fa-chess-rook" /></div>
+  </div>
+);
+
+// 并发操作警告组件
+const ConcurrencyWarning = () => (
+  <div className="bg-yellow-50/90 backdrop-blur border-l-4 border-yellow-500 p-4 mb-6 rounded-r-xl shadow-sm print:hidden">
+    <div className="flex">
+      <div className="flex-shrink-0 mt-0.5"><AlertCircle className="text-yellow-600" size={18} /></div>
+      <div className="ml-3">
+        <h3 className="text-sm font-bold text-yellow-800">多设备并发操作警告</h3>
+        <p className="text-xs text-yellow-700 mt-1 leading-relaxed">
+          <span className="font-bold underline">强烈建议仅由一台设备（主裁判）负责核心的数据录入与排阵</span>。其他电脑或家长手机端仅作为大屏展示或被动浏览。多端同时强行录入极易触发云端防抖机制导致数据互相覆盖丢失！
+        </p>
+      </div>
+    </div>
+  </div>
+);
+
+// 官方社群横幅组件
+const TelegramBanner = ({ url, context }) => (
+  <div className={`rounded-2xl overflow-hidden shadow-md border border-sky-200 bg-gradient-to-r from-sky-500 to-blue-600 text-white p-5 flex flex-col sm:flex-row items-center justify-between gap-5 animate-in fade-in zoom-in duration-500 hover:shadow-lg transition-shadow ${context==='success' ? 'mt-6' : 'mb-8'}`}>
+    <div className="flex items-center gap-4">
+      <div className="bg-white/20 p-3.5 rounded-2xl backdrop-blur-sm transform -rotate-6">
+        <PaperPlane size={28} className="text-white drop-shadow-sm" />
+      </div>
+      <div>
+        <h4 className="font-bold text-xl leading-tight drop-shadow-sm">加入官方 Telegram 赛事群</h4>
+        <p className="text-sky-50 text-sm mt-1">{context === 'lobby' ? '获取最新赛事通知、互动交流与实时战况公告！' : '报名成功！加入群组随时关注对阵表与成绩。'}</p>
+      </div>
+    </div>
+    <a href={url} target="_blank" rel="noreferrer" className="shrink-0 bg-white text-blue-600 hover:bg-sky-50 px-6 py-3 rounded-xl font-black shadow-lg transition-transform hover:scale-105 active:scale-95 flex items-center group">
+      一键加入群组 <PaperPlane size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
+    </a>
+  </div>
+);
+
+// ================= 主应用组件 =================
+export default function App() {
+  const isInitialLoad = useRef(true);
+  const syncTimeoutRef = useRef(null);
+  const [syncStatus, setSyncStatus] = useState('idle');
+
+  const [appData, setAppData] = useState(() => {
+    let data = { settings: DEFAULT_SETTINGS, tournaments: initialTournaments };
+    try {
+      const saved = localStorage.getItem('chess_app_data_v2') || localStorage.getItem('chess_tournaments_v6');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          data = { settings: DEFAULT_SETTINGS, tournaments: parsed };
+        } else if (parsed.settings && parsed.tournaments) {
+          data = parsed;
+        }
+      }
+    } catch (e) { console.error(e); }
+    
+    if (!data.tournaments.some(t => t.id === DUMMY_TOURNAMENT.id)) {
+      data.tournaments.push(DUMMY_TOURNAMENT);
+    }
+    return data;
+  });
+
+  const tournaments = appData.tournaments;
+  const settings = appData.settings;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (syncStatus === 'syncing') {
+        e.preventDefault();
+        e.returnValue = '数据正在同步到云端，确定要现在离开吗？可能会丢失刚录入的比分！';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [syncStatus]);
+
+  useEffect(() => {
+    const fetchCloudData = async () => {
+      if (GAS_URL === "YOUR_GAS_WEB_APP_URL") return; 
+      setSyncStatus('syncing');
+      try {
+        const response = await fetch(GAS_URL);
+        const result = await response.json();
+        if (result) {
+          let mergedData = { settings: DEFAULT_SETTINGS, tournaments: [] };
+          if (Array.isArray(result)) {
+             mergedData.tournaments = result;
+          } else if (result.settings && result.tournaments) {
+             mergedData = result;
+          }
+          if (!mergedData.tournaments.some(t => t.id === DUMMY_TOURNAMENT.id)) {
+            mergedData.tournaments.push(DUMMY_TOURNAMENT);
+          }
+          setAppData(mergedData);
+        }
+        setSyncStatus('success');
+        setTimeout(() => setSyncStatus('idle'), 2000);
+      } catch (err) {
+        console.error("云端获取失败", err);
+        setSyncStatus('error');
+      }
+    };
+    fetchCloudData();
+  }, []);
+
+  const saveToCloudDebounced = (dataToSave) => {
+    if (GAS_URL === "YOUR_GAS_WEB_APP_URL") return;
+    setSyncStatus('syncing');
+    if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+    
+    syncTimeoutRef.current = setTimeout(async () => {
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify(dataToSave),
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' } 
+        });
+        setSyncStatus('success');
+        setTimeout(() => setSyncStatus('idle'), 3000);
+      } catch (e) {
+        console.error("同步至云端失败", e);
+        setSyncStatus('error');
+      }
+    }, 2000);
+  };
+
+  useEffect(() => {
+    localStorage.setItem('chess_app_data_v2', JSON.stringify(appData));
+    if (isInitialLoad.current) { isInitialLoad.current = false; return; }
+    saveToCloudDebounced(appData);
+  }, [appData]);
+
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [pinCode, setPinCode] = useState('');
+
+  const [activeTournamentId, setActiveTournamentId] = useState(null); 
+  const [activeView, setActiveView] = useState('registration_page'); 
+  const [isCreating, setIsCreating] = useState(false);
+  
+  const [modal, setModal] = useState({ isOpen: false, type: 'alert', title: '提示', message: '', onConfirm: null });
+  const [toast, setToast] = useState(null);
+  const [profilePlayerId, setProfilePlayerId] = useState(null);
+
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [tempTitle, setTempTitle] = useState('');
+  
+  const [newClassName, setNewClassName] = useState('');
+  const [tempTelegramUrl, setTempTelegramUrl] = useState(settings.telegramUrl);
+  const fileInputRef = useRef(null);
+
+  const showModal = (config) => setModal({ isOpen: true, type: 'alert', title: '系统提示', ...config });
+  const closeModal = () => setModal(prev => ({ ...prev, isOpen: false }));
+  
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleLogin = () => {
+    if (pinCode === '8888') { 
+      setIsAdmin(true);
+      setShowLoginModal(false);
+      setPinCode('');
+      showToast('已进入管理员模式，【模拟培训赛事】与【系统设置】已解锁');
+      if (activeTournamentId) setActiveView('overview');
+    } else {
+      showToast('密码错误，请重试', 'error');
+    }
+  };
+
+  useEffect(() => {
+    if (!isAdmin && activeView === 'overview') setActiveView('results');
+  }, [isAdmin, activeView]);
+
+  const activeTournament = tournaments.find(t => t.id === activeTournamentId);
+
+  const updateActiveTournament = (updates) => {
+    setAppData(prev => ({
+      ...prev,
+      tournaments: prev.tournaments.map(t => t.id === activeTournamentId ? { ...t, ...updates } : t)
+    }));
+  };
+
+  const handleCreateTournament = (name) => {
+    const newTournament = { id: 't_' + Date.now(), name, date: new Date().toISOString().split('T')[0], phase: 'registration', isDummy: false, players: [], matches: [] };
+    setAppData(prev => ({ ...prev, tournaments: [newTournament, ...prev.tournaments] }));
+    showToast('新赛事初始化成功！');
+  };
+
+  const handleEditTournamentName = (id, newName) => {
+    setAppData(prev => ({ ...prev, tournaments: prev.tournaments.map(t => t.id === id ? { ...t, name: newName } : t) }));
+    showToast('赛事名称已更新！');
+  };
+
+  const handleDeleteTournament = (id, isDummy) => {
+    if(isDummy) return showToast('【模拟培训赛事】为系统预置，无法删除', 'error');
+    showModal({
+      type: 'confirm', title: '删除赛事', message: '确定要永久删除这场赛事的所有本地与云端数据吗？此操作无法恢复！',
+      onConfirm: () => {
+        setAppData(prev => ({ ...prev, tournaments: prev.tournaments.filter(t => t.id !== id) }));
+        if (activeTournamentId === id) setActiveTournamentId(null);
+        showToast('赛事已成功删除');
+      }
+    });
+  };
+
+  const handleExportAllJSON = () => {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+    const dlAnchorElem = document.createElement('a');
+    dlAnchorElem.setAttribute("href", dataStr);
+    dlAnchorElem.setAttribute("download", `新廊华小_系统完整备份_${new Date().toISOString().split('T')[0]}.json`);
+    dlAnchorElem.click();
+    showToast('系统完整数据及配置备份已下载！');
+  };
+
+  const handleImportJSON = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const importedData = JSON.parse(e.target.result);
+        if (Array.isArray(importedData)) {
+          if (!importedData.some(t => t.id === DUMMY_TOURNAMENT.id)) importedData.push(DUMMY_TOURNAMENT);
+          setAppData({ settings: DEFAULT_SETTINGS, tournaments: importedData });
+        } else if (importedData.settings && importedData.tournaments) {
+          if (!importedData.tournaments.some(t => t.id === DUMMY_TOURNAMENT.id)) importedData.tournaments.push(DUMMY_TOURNAMENT);
+          setAppData(importedData);
+        } else {
+          throw new Error('Format invalid');
+        }
+        showToast('数据恢复成功，并已推送到云端！');
+        setShowSettingsModal(false);
+      } catch (err) {
+        showToast('恢复失败：备份文件格式不正确或损坏', 'error');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = null;
+  };
+
+  const handleAddClass = () => {
+    const cls = newClassName.trim().toUpperCase();
+    if (!cls || appData.settings.classes.includes(cls)) return;
+    setAppData(prev => ({ ...prev, settings: { ...prev.settings, classes: [...prev.settings.classes, cls] } }));
+    setNewClassName('');
+    showToast('班级添加成功');
+  };
+
+  const handleRemoveClass = (cls) => {
+    setAppData(prev => ({ ...prev, settings: { ...prev.settings, classes: prev.settings.classes.filter(c => c !== cls) } }));
+  };
+
+  const handleSaveTelegram = () => {
+    setAppData(prev => ({ ...prev, settings: { ...prev.settings, telegramUrl: tempTelegramUrl } }));
+    showToast('社群链接已更新');
+  };
+
+  const setPhase = (phase) => updateActiveTournament({ phase });
+  const setPlayers = (newPlayersOrFn) => {
+    if (!activeTournament) return;
+    const newPlayers = typeof newPlayersOrFn === 'function' ? newPlayersOrFn(activeTournament.players) : newPlayersOrFn;
+    updateActiveTournament({ players: newPlayers });
+  };
+  const setMatches = (newMatchesOrFn) => {
+    if (!activeTournament) return;
+    const newMatches = typeof newMatchesOrFn === 'function' ? newMatchesOrFn(activeTournament.matches) : newMatchesOrFn;
+    updateActiveTournament({ matches: newMatches });
+  };
+
+  const phase = activeTournament?.phase || 'registration';
+  const currentPlayers = activeTournament?.players || [];
+  const currentMatches = activeTournament?.matches || [];
+
+  const visibleTournaments = useMemo(() => {
+    return isAdmin ? tournaments : tournaments.filter(t => !t.isDummy);
+  }, [tournaments, isAdmin]);
+
+
+  // ================= 视图：赛事大厅 =================
+  if (!activeTournamentId || !activeTournament) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-800 font-sans relative overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:2rem_2rem] pointer-events-none z-0"></div>
+        <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-slate-200/50 to-transparent pointer-events-none z-0"></div>
+        
+        <ChessBackground />
+
+        <div className="relative z-10 max-w-6xl mx-auto p-6 md:p-10 animate-in fade-in duration-500">
+          
+          <div className="flex flex-col md:flex-row items-center justify-between mb-8 border-b border-slate-200 pb-6">
+            <div className="flex items-center space-x-4 mb-4 md:mb-0">
+              <div className="p-4 bg-white border border-slate-200 text-slate-800 rounded-2xl shadow-lg relative overflow-hidden flex justify-center items-center">
+                <div className="absolute inset-0 bg-slate-100 blur-md"></div>
+                <ChessBoard size={40} className="relative z-10" />
+              </div>
+              <div>
+                <h1 className="font-black tracking-wider leading-tight">
+                  <span className="block text-3xl md:text-4xl mb-1">
+                    <span className="text-slate-800">新廊华小</span>
+                    <span className="text-blue-600 ml-2">国际象棋</span>
+                  </span>
+                  <span className="block text-indigo-500 text-2xl md:text-3xl mt-1">赛事大厅</span>
+                </h1>
+                <p className="text-slate-500 text-sm mt-2 font-medium tracking-wide">浏览校内历届与当前的赛事</p>
+              </div>
+            </div>
+            
+            <div className="flex space-x-3 flex-wrap justify-end gap-y-2 relative z-20">
+              {isAdmin ? (
+                <>
+                  <button onClick={() => setShowSettingsModal(true)} className="flex items-center px-4 py-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-xl shadow-sm transition-all duration-300 text-sm" title="系统设置">
+                    <SettingsIcon size={16} className="mr-2" /> 系统设置
+                  </button>
+                  <button onClick={() => setIsCreating(!isCreating)} className="flex items-center px-5 py-3 bg-slate-800 border border-slate-700 hover:bg-slate-900 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all duration-300 text-sm">
+                    <Plus size={16} className="mr-2" /> 创建新赛事
+                  </button>
+                  <button onClick={() => {setIsAdmin(false); showToast('已退出管理员模式');}} className="flex items-center px-4 py-3 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 font-bold rounded-xl shadow-sm transition-all duration-300 text-sm">
+                    <Lock size={16} className="mr-2"/> 退出管理
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => setShowLoginModal(true)} className="flex items-center px-6 py-3.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 text-sm">
+                  <Lock size={16} className="mr-2"/> 裁判长入口
+                </button>
+              )}
+            </div>
+          </div>
+
+          <TelegramBanner url={settings.telegramUrl} context="lobby" />
+
+          <TournamentListInner 
+            tournaments={visibleTournaments} 
+            onSelect={(id) => { setActiveTournamentId(id); setActiveView(isAdmin ? 'overview' : 'registration_page'); }} 
+            onCreate={handleCreateTournament} 
+            onDelete={handleDeleteTournament} 
+            onEdit={handleEditTournamentName}
+            isAdmin={isAdmin}
+            isCreating={isCreating}
+            setIsCreating={setIsCreating}
+          />
+        </div>
+        
+        {modal.isOpen && <CustomModal config={modal} onClose={closeModal} />}
+        {toast && <Toast message={toast.message} type={toast.type} />}
+        <CloudStatus syncStatus={syncStatus} />
+        
+        {/* 登录弹窗 (大厅) */}
+        {showLoginModal && (
+          <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in duration-200 p-8 relative">
+              <div className="absolute -bottom-8 -right-8 text-slate-100 opacity-60 text-[8rem] pointer-events-none z-0 transform -rotate-12"><FAIcon icon="fa-chess-knight" /></div>
+              <div className="relative z-10">
+                <div className="flex items-center space-x-3 mb-6">
+                  <div className="p-3 rounded-xl bg-slate-800 text-white shadow-md"><Lock size={20} /></div>
+                  <h3 className="text-xl font-black text-slate-800 tracking-wide">裁判长身份验证</h3>
+                </div>
+                <p className="text-slate-500 text-sm mb-6 font-medium leading-relaxed">请输入控制台管理密码，解锁排阵、成绩录入及模拟测试大厅权限。</p>
+                <input type="password" autoFocus value={pinCode} onChange={e=>setPinCode(e.target.value)} onKeyDown={e=>{if(e.key==='Enter') handleLogin()}} placeholder="输入授权密码" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-5 py-3.5 outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 text-slate-800 font-mono tracking-widest mb-8 transition-colors" />
+                <div className="flex space-x-3 justify-end">
+                  <button onClick={() => {setShowLoginModal(false); setPinCode('');}} className="px-6 py-3 rounded-xl font-bold text-slate-600 bg-white hover:bg-slate-50 border border-slate-300 transition-all shadow-sm">取消</button>
+                  <button onClick={handleLogin} className="px-6 py-3 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 transition-all shadow-lg">安全登入</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 系统设置面板 Modal */}
+        {showSettingsModal && (
+          <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 p-4">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95">
+               <div className="bg-slate-800 text-white p-6 flex justify-between items-center shrink-0">
+                 <h2 className="text-xl font-black flex items-center tracking-wide"><SettingsIcon size={20} className="mr-3"/> 系统控制面板 ⚙️</h2>
+                 <button onClick={() => setShowSettingsModal(false)} className="hover:bg-slate-700 p-1.5 rounded-lg transition-colors"><XCircle size={24} /></button>
+               </div>
+               
+               <div className="p-6 overflow-y-auto space-y-8 flex-1 bg-slate-50/50">
+                 {/* 班级管理 */}
+                 <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                   <h3 className="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3 mb-4 flex items-center">
+                     <FAIcon icon="fa-school" size={18} className="text-slate-600 mr-3"/> 动态班级选项管理
+                   </h3>
+                   <p className="text-sm text-slate-500 mb-4 font-medium">在此添加或移除报名表单中的班级选项。更改将自动同步至云端。</p>
+                   <div className="flex flex-wrap gap-2 mb-5">
+                     {settings.classes.map(cls => (
+                       <span key={cls} className="bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center shadow-sm">
+                         {cls}
+                         <button onClick={() => handleRemoveClass(cls)} className="ml-2 text-slate-400 hover:text-red-500 transition-colors"><XCircle size={14}/></button>
+                       </span>
+                     ))}
+                   </div>
+                   <div className="flex gap-3">
+                     <input type="text" value={newClassName} onChange={e => setNewClassName(e.target.value.toUpperCase())} placeholder="输入新班级 (如 7A)" className="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-slate-800 uppercase text-sm font-bold" />
+                     <button onClick={handleAddClass} className="bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-slate-900 shadow-sm"><Plus size={16}/></button>
+                   </div>
+                 </section>
+
+                 {/* Telegram 链接配置 */}
+                 <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                   <h3 className="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3 mb-4 flex items-center">
+                     <PaperPlane size={18} className="text-sky-500 mr-3"/> Telegram 社群配置
+                   </h3>
+                   <p className="text-sm text-slate-500 mb-4 font-medium">配置全局引流横幅的 Telegram 群组加群链接。</p>
+                   <div className="flex gap-3">
+                     <input type="url" value={tempTelegramUrl} onChange={e => setTempTelegramUrl(e.target.value)} placeholder="https://t.me/..." className="flex-1 border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-sky-500 text-sm font-mono" />
+                     <button onClick={handleSaveTelegram} className="bg-sky-500 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-sky-600 shadow-sm">保存</button>
+                   </div>
+                 </section>
+
+                 {/* 数据备份 */}
+                 <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                   <h3 className="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3 mb-4 flex items-center">
+                     <FileBox size={18} className="text-indigo-600 mr-3"/> 数据底层备份与恢复
+                   </h3>
+                   <p className="text-sm text-slate-500 mb-5 font-medium">手动下载全系统数据的 JSON 快照，或从历史快照文件中恢复数据（支持旧版数组结构向下兼容）。</p>
+                   <input type="file" accept=".json" className="hidden" ref={fileInputRef} onChange={handleImportJSON} />
+                   <div className="flex flex-col sm:flex-row gap-4">
+                     <button onClick={handleExportAllJSON} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 rounded-xl flex items-center justify-center transition-colors shadow-sm">
+                       <FileDown size={18} className="mr-2"/> 导出全量快照
+                     </button>
+                     <button onClick={() => fileInputRef.current.click()} className="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold py-3.5 rounded-xl flex items-center justify-center transition-colors shadow-sm">
+                       <FileUp size={18} className="mr-2"/> 导入历史数据
+                     </button>
+                   </div>
+                 </section>
+               </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ================= 视图：赛事控制台 =================
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans relative flex flex-col md:flex-row overflow-hidden">
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:2rem_2rem] pointer-events-none z-0 print:hidden"></div>
+      
+      <ChessBackground />
+
+      {/* 侧边栏 */}
+      <aside className="w-full md:w-64 bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-2xl z-20 flex flex-col relative print:hidden">
+        <div className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${activeTournament.isDummy ? 'from-amber-400 to-amber-600' : 'from-slate-700 to-slate-900'}`}></div>
+        <div className="p-5 border-b border-slate-100 flex items-center">
+          <button onClick={() => setActiveTournamentId(null)} className="text-sm font-bold text-slate-500 hover:text-slate-800 flex items-center px-3 py-2.5 bg-slate-50 rounded-xl hover:bg-slate-100 transition w-full justify-center border border-slate-200 hover:border-slate-300 shadow-sm">
+            ← 返回赛事大厅
+          </button>
+        </div>
+        <div className="p-6 border-b border-slate-100 flex flex-col items-center justify-center space-y-4 text-center relative overflow-hidden group">
+          <div className={`absolute w-24 h-24 rounded-full blur-2xl ${activeTournament.isDummy ? 'bg-amber-100' : 'bg-slate-200'}`}></div>
+          <div className={`p-4 rounded-2xl shadow-md border relative z-10 flex items-center justify-center ${activeTournament.isDummy ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-slate-800 text-white border-slate-700'}`}>
+            <ChessKnight size={32} />
+          </div>
+          {isEditingTitle && isAdmin && !activeTournament.isDummy ? (
+            <div className="relative z-10 w-full flex flex-col items-center px-1 animate-in fade-in mt-2">
+              <input autoFocus value={tempTitle} onChange={e => setTempTitle(e.target.value)} className="w-full bg-white border border-slate-400 rounded-lg px-3 py-2 text-sm font-bold text-center text-slate-800 outline-none focus:ring-2 focus:ring-slate-800 shadow-sm mb-2" />
+              <div className="flex space-x-2">
+                <button onClick={() => { if(tempTitle.trim()){ updateActiveTournament({ name: tempTitle.trim() }); setIsEditingTitle(false); showToast('赛事名称已保存'); } }} className="px-4 py-1.5 bg-slate-800 text-white rounded-md text-xs font-bold shadow-sm hover:bg-slate-900">保存</button>
+                <button onClick={() => setIsEditingTitle(false)} className="px-4 py-1.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-md text-xs font-bold hover:bg-slate-200">取消</button>
+              </div>
+            </div>
+          ) : (
+            <div className="relative z-10 flex items-center justify-center w-full px-2 mt-1 cursor-pointer" onClick={() => { if(isAdmin && !activeTournament.isDummy) { setTempTitle(activeTournament.name); setIsEditingTitle(true); } }} title={isAdmin && !activeTournament.isDummy ? "点击修改赛事名称" : ""}>
+              <h1 className={`text-base font-black tracking-wide leading-tight ${activeTournament.isDummy ? 'text-amber-800' : 'text-slate-800'}`}>{activeTournament.name}</h1>
+              {isAdmin && !activeTournament.isDummy && <Edit size={14} className="ml-1.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />}
+            </div>
+          )}
+        </div>
+        
+        <div className="p-5 flex-1 space-y-6 overflow-y-auto">
+          <div>
+            <p className="px-4 text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center"><UserCheck size={12} className="mr-1.5"/> 赛事服务 (PUBLIC)</p>
+            <div className="space-y-1.5">
+              <button onClick={() => setActiveView('registration_page')} className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all duration-300 ${activeView === 'registration_page' ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'}`}>
+                <ChessPawn size={18} /><span>选手报名处</span>
+              </button>
+              <button onClick={() => setActiveView('boys')} className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all duration-300 ${activeView === 'boys' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'}`}>
+                <ChessKnight size={18} className={activeView === 'boys' ? 'text-indigo-600' : 'text-slate-400'} />
+                <span>男子组战况</span>
+              </button>
+              <button onClick={() => setActiveView('girls')} className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all duration-300 ${activeView === 'girls' ? 'bg-pink-50 text-pink-700 border border-pink-200 shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'}`}>
+                <ChessQueen size={18} className={activeView === 'girls' ? 'text-pink-600' : 'text-slate-400'} />
+                <span>女子组战况</span>
+              </button>
+              <button onClick={() => setActiveView('results')} className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all duration-300 ${activeView === 'results' ? 'bg-amber-50 text-amber-700 border border-amber-200 shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'}`}>
+                <ChessKing size={18} /><span>成绩公示大厅</span>
+              </button>
+            </div>
+          </div>
+
+          {isAdmin && (
+            <>
+              <div className="border-t border-slate-100 my-5"></div>
+              <div>
+                <p className="px-4 text-[11px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center"><Lock size={12} className="mr-1.5"/> 赛事管理后台</p>
+                <div className="space-y-1.5">
+                  <button onClick={() => setActiveView('overview')} className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl font-bold transition-all duration-300 ${activeView === 'overview' ? 'bg-slate-800 text-white shadow-md border border-slate-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'}`}>
+                    <ChessBoard size={18} /><span>赛事总控台</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* 状态指示器及管理员切换 */}
+        <div className="p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+          <div className="flex items-center space-x-2 text-xs font-bold text-slate-500">
+            {phase === 'registration' && <span className="text-blue-600 flex items-center font-black tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-blue-500 mr-2 animate-pulse"></span>报名中</span>}
+            {phase === 'active' && <span className="text-indigo-600 flex items-center font-black tracking-wide"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500 mr-2 animate-pulse"></span>比赛进行中</span>}
+            {phase === 'completed' && <span className="text-green-600 flex items-center font-black tracking-wide"><CheckCircle2 size={14} className="mr-1.5"/>赛事已结束</span>}
+          </div>
+          <button onClick={() => isAdmin ? setIsAdmin(false) : setShowLoginModal(true)} className={`p-2.5 rounded-xl transition-all shadow-sm ${isAdmin ? 'text-white bg-green-600 hover:bg-green-700' : 'text-slate-400 bg-white border border-slate-200 hover:text-slate-800 hover:bg-slate-100'}`} title={isAdmin ? "退出管理员模式" : "管理员登录"}>
+            <Lock size={16} />
+          </button>
+        </div>
+      </aside>
+
+      {/* 主内容区 */}
+      <main className="flex-1 p-6 md:p-10 overflow-y-auto relative z-10 print:w-full print:p-0">
+        <div className="max-w-6xl mx-auto print:w-full print:m-0">
+          {activeView === 'registration_page' && (
+            <RegistrationPage phase={phase} players={currentPlayers} setPlayers={setPlayers} showToast={showToast} classOptions={settings.classes} telegramUrl={settings.telegramUrl} />
+          )}
+          {activeView === 'overview' && isAdmin && (
+            <Overview phase={phase} setPhase={setPhase} players={currentPlayers} matches={currentMatches} setActiveView={setActiveView} showModal={showModal} showToast={showToast} />
+          )}
+          {activeView === 'results' && (
+            <Results phase={phase} players={currentPlayers} matches={currentMatches} />
+          )}
+          {(activeView === 'boys' || activeView === 'girls') && (
+            <GroupView 
+              group={activeView} 
+              phase={phase}
+              players={currentPlayers} 
+              setPlayers={setPlayers}
+              matches={currentMatches}
+              setMatches={setMatches}
+              showModal={showModal}
+              showToast={showToast}
+              openProfile={(id) => setProfilePlayerId(id)}
+              isAdmin={isAdmin}
+              classOptions={settings.classes}
+            />
+          )}
+        </div>
+      </main>
+
+      {/* 选手战绩卡弹窗 */}
+      {profilePlayerId && <PlayerProfileModal playerId={profilePlayerId} players={currentPlayers} matches={currentMatches} onClose={() => setProfilePlayerId(null)} />}
+      
+      {modal.isOpen && <CustomModal config={modal} onClose={closeModal} />}
+      {toast && <Toast message={toast.message} type={toast.type} />}
+      <CloudStatus syncStatus={syncStatus} />
+
+      {/* 登录弹窗 (赛事详情页) */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in duration-200 p-8 relative">
+            <div className="absolute -bottom-8 -right-8 text-slate-100 opacity-60 text-[8rem] pointer-events-none z-0 transform -rotate-12"><ChessKnight /></div>
+            <div className="relative z-10">
+              <div className="flex items-center space-x-3 mb-6">
+                <div className="p-3 rounded-xl bg-slate-800 text-white shadow-md"><Lock size={20} /></div>
+                <h3 className="text-xl font-black text-slate-800 tracking-wide">裁判长身份验证</h3>
+              </div>
+              <p className="text-slate-500 text-sm mb-6 font-medium leading-relaxed">请输入控制台管理密码，解锁排阵、成绩录入及模拟测试大厅权限。</p>
+              <input type="password" autoFocus value={pinCode} onChange={e=>setPinCode(e.target.value)} onKeyDown={e=>{if(e.key==='Enter') handleLogin()}} placeholder="输入授权密码" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-5 py-3.5 outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 text-slate-800 font-mono tracking-widest mb-8 transition-colors" />
+              <div className="flex space-x-3 justify-end">
+                <button onClick={() => {setShowLoginModal(false); setPinCode('');}} className="px-6 py-3 rounded-xl font-bold text-slate-600 bg-white hover:bg-slate-50 border border-slate-300 transition-all shadow-sm">取消</button>
+                <button onClick={handleLogin} className="px-6 py-3 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 transition-all shadow-lg">安全登入</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ================= 云同步状态指示器组件 =================
+function CloudStatus({ syncStatus }) {
+  if (syncStatus === 'idle') return null;
+  return (
+    <div className="fixed bottom-6 right-6 z-[300] animate-in slide-in-from-bottom-2 fade-in">
+      {syncStatus === 'syncing' && <span className="bg-slate-800/90 backdrop-blur text-white px-5 py-3 rounded-full text-xs font-bold shadow-xl flex items-center border border-slate-700 tracking-wide"><RefreshCw size={14} className="mr-2 animate-spin text-blue-400" /> 数据同步上云中...</span>}
+      {syncStatus === 'success' && <span className="bg-green-600 text-white px-5 py-3 rounded-full text-xs font-bold shadow-xl flex items-center border border-green-700 animate-out fade-out delay-1000 duration-1000 fill-mode-forwards tracking-wide"><CheckCircle2 size={14} className="mr-2" /> 云端同步成功</span>}
+      {syncStatus === 'error' && <span className="bg-red-50 text-red-600 px-5 py-3 rounded-full text-xs font-bold shadow-xl flex items-center border border-red-200 tracking-wide"><AlertCircle size={14} className="mr-2" /> 同步失败，稍后自动重试</span>}
+    </div>
+  );
+}
+
+// ================= 赛事大厅内部列表组件 (TournamentListInner) =================
+function TournamentListInner({ tournaments, onSelect, onCreate, onDelete, onEdit, isAdmin, isCreating, setIsCreating }) {
+  const [newTournamentName, setNewTournamentName] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [editName, setEditName] = useState('');
+
+  const handleCreate = (e) => {
+    e.preventDefault();
+    if (!newTournamentName.trim()) return;
+    onCreate(newTournamentName.trim());
+    setNewTournamentName('');
+    setIsCreating(false);
+  };
+
+  return (
+    <>
+      {isAdmin && isCreating && (
+        <form onSubmit={handleCreate} noValidate className="mb-10 p-8 bg-white/95 backdrop-blur-md border border-slate-200 rounded-3xl shadow-xl flex flex-col md:flex-row gap-5 animate-in slide-in-from-top-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-2 h-full bg-slate-800"></div>
+          <div className="flex-1 pl-2">
+            <label className="block text-sm font-black text-slate-800 mb-3 tracking-wide"><ChessBoard size={14} className="mr-2 inline"/>请输入新赛事名称</label>
+            <input autoFocus required type="text" placeholder="例如：2026年秋季国际象棋锦标赛" value={newTournamentName} onChange={e => setNewTournamentName(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-5 py-3.5 outline-none focus:border-slate-800 focus:shadow-[0_0_0_3px_rgba(30,41,59,0.15)] text-slate-800 placeholder-slate-400 transition-all font-bold" />
+          </div>
+          <div className="flex items-end space-x-3">
+            <button type="button" onClick={() => setIsCreating(false)} className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-600 font-bold rounded-xl border border-slate-300 transition shadow-sm">取消</button>
+            <button type="submit" className="px-6 py-3.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition shadow-lg">确定创建</button>
+          </div>
+        </form>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10">
+        {tournaments.length === 0 ? (
+          <div className="col-span-full py-24 text-center bg-white/60 backdrop-blur border-2 border-dashed border-slate-300 rounded-3xl shadow-sm">
+            <ChessKing size={64} className="mx-auto text-slate-300 mb-6 drop-shadow-sm" />
+            <h3 className="text-2xl font-black text-slate-600 tracking-wider">暂无赛事记录</h3>
+            {isAdmin && <p className="text-slate-500 mt-3 text-sm font-medium">点击右上角按钮创建您的第一场比赛或导入备份恢复数据</p>}
+          </div>
+        ) : (
+          tournaments.map(t => (
+            <div key={t.id} className={`bg-white/95 backdrop-blur-md border rounded-3xl p-7 transition-all duration-300 group flex flex-col relative overflow-hidden shadow-md hover:shadow-2xl ${t.isDummy ? 'border-amber-300 hover:border-amber-400 bg-amber-50/30' : 'border-slate-200 hover:border-blue-400'}`}>
+              
+              {/* Card Chess Background Watermark */}
+              <div className={`absolute -bottom-6 -right-6 opacity-80 text-[8rem] pointer-events-none z-0 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-12 ${t.isDummy ? 'text-amber-100 group-hover:text-amber-200' : 'text-slate-50 group-hover:text-blue-50'}`}>
+                {t.phase === 'registration' ? <ChessKnight /> : t.phase === 'active' ? <Chess /> : <ChessKing />}
+              </div>
+              
+              {/* Status Ribbon */}
+              <div className={`absolute top-0 right-0 px-5 py-1.5 text-xs font-black tracking-wider text-white rounded-bl-xl shadow-sm relative z-20 ${t.isDummy ? 'bg-amber-500' : t.phase === 'registration' ? 'bg-blue-500' : t.phase === 'active' ? 'bg-indigo-500' : 'bg-green-600'}`}>
+                {t.isDummy ? '培训沙盒' : t.phase === 'registration' ? '报名中' : t.phase === 'active' ? '比赛进行中' : '赛事已结束'}
+              </div>
+
+              {editingId === t.id && isAdmin && !t.isDummy ? (
+                <div className="mb-3 mt-2 pr-16 relative z-10 flex flex-col space-y-3 animate-in fade-in">
+                  <input autoFocus value={editName} onChange={e => setEditName(e.target.value)} className="w-full bg-slate-50 border border-slate-400 rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-slate-800 text-sm font-bold text-slate-800 shadow-inner" />
+                  <div className="flex space-x-2">
+                    <button onClick={() => { if(editName.trim()){ onEdit(t.id, editName.trim()); setEditingId(null); } }} className="px-4 py-1.5 bg-slate-800 text-white rounded-md text-xs font-bold shadow-sm hover:bg-slate-900">保存</button>
+                    <button onClick={() => setEditingId(null)} className="px-4 py-1.5 bg-white border border-slate-300 text-slate-600 rounded-md text-xs font-bold hover:bg-slate-100">取消</button>
+                  </div>
+                </div>
+              ) : (
+                <h3 className={`text-2xl font-black mb-3 mt-1 pr-16 line-clamp-2 relative z-10 tracking-wide ${t.isDummy ? 'text-amber-900' : 'text-slate-800'}`}>
+                  {t.isDummy && <Lock size={18} className="inline mr-1.5 text-amber-600 -mt-1"/>}
+                  {t.name}
+                </h3>
+              )}
+              
+              <div className={`flex items-center text-sm mb-6 font-bold relative z-10 ${t.isDummy ? 'text-amber-700/70' : 'text-slate-500'}`}>
+                <CalendarDays size={16} className="mr-2" />
+                创建日期：{t.date}
+              </div>
+
+              {/* 赛事状态：报名中与其它状态区分显示 */}
+              {t.phase !== 'registration' ? (
+                <div className="grid grid-cols-2 gap-4 mb-8 relative z-10">
+                  <div className={`p-4 rounded-2xl border shadow-sm ${t.isDummy ? 'bg-amber-100/50 border-amber-200' : 'bg-slate-50 border-slate-100'}`}>
+                    <p className={`text-xs font-black tracking-wide mb-1.5 flex items-center ${t.isDummy ? 'text-amber-800' : 'text-slate-500'}`}><Users size={12} className="mr-1.5"/>参赛人数</p>
+                    <p className={`text-3xl font-black font-mono ${t.isDummy ? 'text-amber-600' : 'text-blue-600'}`}>{t.players.length}</p>
+                  </div>
+                  <div className={`p-4 rounded-2xl border shadow-sm ${t.isDummy ? 'bg-amber-100/50 border-amber-200' : 'bg-slate-50 border-slate-100'}`}>
+                    <p className={`text-xs font-black tracking-wide mb-1.5 flex items-center ${t.isDummy ? 'text-amber-800' : 'text-slate-500'}`}><Swords size={12} className="mr-1.5"/>已赛场次</p>
+                    <p className={`text-3xl font-black font-mono ${t.isDummy ? 'text-amber-600' : 'text-indigo-600'}`}>{t.matches.filter(m => m.result !== 'pending').length}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="mb-8 relative z-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl p-6 flex flex-col items-center justify-center shadow-lg transform transition-all hover:scale-[1.02]">
+                  <span className="text-white font-black text-2xl tracking-widest flex items-center mb-2 drop-shadow-md">
+                    <span className="relative flex h-4 w-4 mr-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-4 w-4 bg-white"></span>
+                    </span>
+                    火热报名中
+                  </span>
+                  <span className="text-blue-100 text-sm font-bold tracking-wide">名额有限，点击下方按钮立即占座！</span>
+                </div>
+              )}
+
+              <div className="mt-auto flex items-center space-x-2 relative z-10">
+                <button onClick={() => onSelect(t.id)} className={`flex-1 py-3.5 font-black tracking-wider rounded-xl transition-all duration-300 flex items-center justify-center text-sm shadow-md ${t.phase === 'registration' && !isAdmin ? 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-400 shadow-[0_0_15px_rgba(37,99,235,0.4)] hover:shadow-[0_0_20px_rgba(37,99,235,0.6)] animate-pulse' : t.isDummy ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-slate-800 hover:bg-slate-900 border border-slate-700 hover:border-slate-800 text-white'}`}>
+                  {isAdmin ? '进入赛事后台' : (t.phase === 'registration' ? '👉 立即点击报名 👈' : '进入查看赛事')} <Play size={14} className="ml-2 fill-current" />
+                </button>
+                {isAdmin && !t.isDummy && (
+                  <>
+                    <button onClick={() => { setEditingId(t.id); setEditName(t.name); }} className="p-3.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-white border border-slate-200 rounded-xl transition-all duration-300 shadow-sm" title="修改赛事名称">
+                      <Edit size={18} />
+                    </button>
+                    <button onClick={() => onDelete(t.id, t.isDummy)} className="p-3.5 text-slate-400 hover:text-red-500 hover:bg-red-50 bg-white border border-slate-200 rounded-xl transition-all duration-300 shadow-sm" title="删除该赛事">
+                      <Trash2 size={18} />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </>
+  );
+}
+
+// ================= 全局轻提示组件 (Toast) =================
+function Toast({ message, type }) {
+  return (
+    <div className="fixed bottom-10 left-1/2 transform -translate-x-1/2 z-[600] animate-in slide-in-from-bottom-4 duration-300">
+      <div className={`flex items-center space-x-2 px-6 py-3 rounded-2xl shadow-2xl font-bold text-sm tracking-wide border-2 ${type === 'success' ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-red-500 text-red-600'} backdrop-blur-md`}>
+        {type === 'success' ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
+        <span>{message}</span>
+      </div>
+    </div>
+  );
+}
+
+// ================= 选手战绩卡组件 (Player Profile) =================
+function PlayerProfileModal({ playerId, players, matches, onClose }) {
+  const player = players.find(p => p.id === playerId);
+  if (!player) return null;
+
+  let points = 0;
+  let history = matches.filter(m => m.p1 === playerId || m.p2 === playerId).sort((a,b) => (a.round || 0) - (b.round || 0));
+  
+  return (
+    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 p-4">
+      <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in duration-200 flex flex-col max-h-[85vh]">
+        <div className="p-6 border-b border-slate-100 bg-slate-50 relative flex justify-between items-start">
+          <div className="absolute top-0 right-0 p-4 text-slate-200 text-7xl opacity-40 pointer-events-none"><ChessKnight /></div>
+          <div className="relative z-10">
+            <div className="flex items-center space-x-2">
+              <h3 className="text-3xl font-black text-slate-800 tracking-wide">{player.name}</h3>
+              {player.withdrawn && <span className="px-2 py-0.5 bg-red-100 text-red-600 text-xs font-bold rounded">已退赛</span>}
+            </div>
+            <p className="text-slate-500 font-mono text-sm mt-2 font-bold tracking-widest">{player.englishName} | {player.className}</p>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 bg-white border border-slate-200 shadow-sm rounded-xl p-2.5 relative z-10 transition-colors"><XCircle size={22}/></button>
+        </div>
+        <div className="p-6 overflow-y-auto bg-white flex-1">
+          <h4 className="text-sm font-black text-slate-400 mb-4 tracking-widest uppercase flex items-center"><Activity size={14} className="mr-2"/> 对局轨迹与战绩 (MATCH HISTORY)</h4>
+          <div className="space-y-3">
+            {history.length === 0 ? <p className="text-slate-400 text-center py-6 text-sm font-bold border-2 border-dashed border-slate-100 rounded-2xl">暂无交锋记录</p> : 
+            history.map((m, i) => {
+              let isP1 = m.p1 === playerId;
+              let oppId = isP1 ? m.p2 : m.p1;
+              let oppName = getPlayerNameUtility(oppId, players);
+              let isPending = m.result === 'pending';
+              let resLabel = '待定', resColor = 'text-slate-500 bg-slate-100 border-slate-200', ptDelta = '+0';
+              
+              if (!isPending) {
+                if (m.result === 'draw') { resLabel = '平局'; resColor = 'text-slate-700 bg-slate-200 border-slate-300'; ptDelta = '+0.5'; points+=0.5;}
+                else if (m.result === 'double_forfeit') { resLabel = '双弃权'; resColor = 'text-red-600 bg-red-50 border-red-200'; ptDelta = '+0'; }
+                else {
+                  let p1Won = (m.result === 'p1_win' || m.result === 'p1_forfeit_win');
+                  let p2Won = (m.result === 'p2_win' || m.result === 'p2_forfeit_win');
+                  if ((isP1 && p1Won) || (!isP1 && p2Won)) { 
+                    resLabel = m.result.includes('forfeit') ? '弃权胜' : '胜利'; 
+                    resColor = 'text-green-700 bg-green-100 border-green-300'; ptDelta = '+1'; points+=1;
+                  } else { 
+                    resLabel = m.result.includes('forfeit') ? '判负' : '败北'; 
+                    resColor = 'text-red-600 bg-red-50 border-red-200'; ptDelta = '+0'; 
+                  }
+                }
+              }
+
+              return (
+                <div key={m.id} className="flex items-center justify-between p-4 border border-slate-200 rounded-2xl hover:bg-slate-50 transition shadow-sm">
+                  <div className="flex items-center space-x-4">
+                    <span className="text-sm font-black font-mono text-slate-500 w-10 text-center bg-slate-100 py-1.5 rounded-lg border border-slate-200">R{m.round}</span>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">对手 Opponent</span>
+                      <span className={`font-black text-base ${oppId === 'BYE' ? 'text-indigo-500' : 'text-slate-800'}`}>{oppName} <span className="text-xs font-bold text-slate-400 ml-1">{isP1?'(执黑)':'(执白)'}</span></span>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end">
+                    <span className={`px-3 py-1.5 rounded-lg border-2 text-xs font-black tracking-wide ${resColor}`}>{resLabel}</span>
+                    {!isPending && <span className="text-xs font-mono font-black text-slate-400 mt-1.5">积分 <span className={ptDelta === '+1' ? 'text-green-600' : ptDelta === '+0.5' ? 'text-slate-600' : 'text-red-500'}>{ptDelta}</span></span>}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <div className="p-5 border-t border-slate-200 bg-slate-50 flex justify-between items-center shrink-0 rounded-b-3xl">
+          <span className="text-sm font-black text-slate-500 tracking-widest uppercase">累计获取总分</span>
+          <span className="text-3xl font-black text-blue-600 font-mono drop-shadow-sm">{points} <span className="text-lg text-blue-400">PTS</span></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ================= 规则测试题库 =================
+const QUIZ_QUESTIONS = [
+  { id: 'q1', text: '1. 王一次可以走几格？', options: { A: '无限', B: '两格', C: '一格', D: '三格' }, correct: 'C' },
+  { id: 'q2', text: '2. 马的走法是？', options: { A: '直线', B: '斜线', C: 'L形', D: '任意方向' }, correct: 'C' },
+  { id: 'q3', text: '3. 兵第一步可以走？', options: { A: '一格', B: '两格', C: '一格或两格', D: '三格' }, correct: 'C' },
+  { id: 'q4', text: '4. 当你的王被攻击（Check），你必须？', options: { A: '不理会', B: '吃掉对方的王', C: '消灭阻挡逃跑', D: '继续走其他棋' }, correct: 'C' },
+  { id: 'q5', text: '5. 什么是 Checkmate（将死）？', options: { A: '王被攻击', B: '王被攻击而且无法逃脱', C: '王被吃掉', D: '对方认输' }, correct: 'B' },
+  { id: 'q6', text: '6. 兵走到对方底线可以变成什么？', options: { A: '只能变后', B: '只能变车', C: '能变车、马、象及后', D: '只能变马' }, correct: 'C' },
+  { id: 'q7', text: '7. 以下哪种情况可以进行王车易位（Castling）？', options: { A: '王正在被将军', B: '王曾经移动过', C: '王和车都没动过且中间没有棋子', D: '王会经过被攻击的格子' }, correct: 'C' },
+  { id: 'q8', text: '8. 王车易位时，王会移动几格？', options: { A: '一格', B: '两格', C: '三格', D: '不移动' }, correct: 'B' },
+  { id: 'q9', text: '9. 过路兵（En Passant）规则：白兵在 e5，黑兵从 d7 走到 d5。白兵可以？', options: { A: '不能吃', B: '走到 d6 吃掉黑兵', C: '走到 d5 吃掉黑兵', D: '走到 e6' }, correct: 'B' },
+  { id: 'q10', text: '10. 以下哪种情况不能进行王车易位？', options: { A: '王和车都没动过', B: '王正在被将军', C: '王和车之间没有棋子', D: '王和车在同一排' }, correct: 'B' },
+  { id: 'q11', text: '11. 什么是 Stalemate（逼和）？', options: { A: '王被攻击', B: '王被攻击而且不能走', C: '王没有被攻击但没有合法走法', D: '双方没有棋子' }, correct: 'C' },
+  { id: 'q12', text: '12. 如果王被将军而无法解除，将会发生什么？', options: { A: '平局', B: '重新开始', C: '将死（Checkmate），比赛结束', D: '对方失去回合' }, correct: 'C' }
+];
+
+// ================= 组件：公开报名页 =================
+function RegistrationPage({ phase, players, setPlayers, showToast, classOptions, telegramUrl }) {
+  const [step, setStep] = useState(1);
+  const [formData, setFormData] = useState({ chineseName: '', englishName: '', className: '', group: 'boys', parentPhone: '' });
+  const [answers, setAnswers] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleInfoSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.chineseName.trim() || !/^[\u4e00-\u9fa5]+$/.test(formData.chineseName.trim())) return showToast('中文姓名必须全为汉字且不能为空', 'error');
+    if (!formData.englishName.trim() || !/^[a-zA-Z\s]+$/.test(formData.englishName.trim())) return showToast('英文姓名只能包含英文字母且不能为空', 'error');
+    if (!formData.className) return showToast('请选择所在班级', 'error');
+    if (!formData.parentPhone.trim() || !/^[0-9\-+\s]{8,15}$/.test(formData.parentPhone.trim())) return showToast('请输入有效的家长电话格式', 'error');
+    
+    if (players.some(p => p.name === formData.chineseName.trim() && p.className === formData.className)) {
+      return showToast('该班级已存在同名选手，为防止重复提交，请核实后再试！', 'error');
+    }
+
+    setStep(2); 
+  };
+
+  const handleQuizSubmit = (e) => {
+    e.preventDefault();
+    
+    const answeredCount = Object.keys(answers).length;
+    if (answeredCount < QUIZ_QUESTIONS.length) {
+      return showToast(`请先完成所有 ${QUIZ_QUESTIONS.length} 道测试题`, 'error');
+    }
+    
+    let wrongCount = 0;
+    QUIZ_QUESTIONS.forEach(q => {
+      if (answers[q.id] !== q.correct) wrongCount++;
+    });
+
+    if (wrongCount > 0) {
+      return showToast(`抱歉，您有 ${wrongCount} 道题目答错了。需全对才能报名，请仔细检查！`, 'error');
+    }
+    
+    const newPlayer = { 
+      id: Date.now().toString(), 
+      name: formData.chineseName.trim(), 
+      englishName: formData.englishName.trim().toUpperCase(),
+      className: formData.className,
+      group: formData.group,
+      parentPhone: formData.parentPhone.trim(),
+      withdrawn: false
+    };
+    setPlayers([...players, newPlayer]);
+    setSubmitted(true);
+    showToast('报名信息提交成功！');
+    
+    setTimeout(() => {
+      setSubmitted(false);
+      setStep(1);
+      setFormData({ chineseName: '', englishName: '', className: '', group: 'boys', parentPhone: '' });
+      setAnswers({});
+    }, 3000);
+  };
+
+  if (phase !== 'registration') {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] text-slate-500 animate-in fade-in">
+        <Lock size={64} className="mb-4 text-slate-300" />
+        <h2 className="text-2xl font-bold mb-2 text-slate-700">报名通道已关闭</h2>
+        <p className="text-sm">当前阶段不再接受学生自主填写报名表。</p>
+        {phase === 'active' && <p className="mt-2 text-sm text-blue-600 border border-blue-200 bg-blue-50 px-3 py-1 rounded font-medium">（如需紧急加入，请联系管理员在后台进行补报）</p>}
+      </div>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <div className="max-w-xl mx-auto mt-16 text-center animate-in zoom-in duration-300 bg-white p-10 rounded-3xl border border-blue-100 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+        <div className="w-24 h-24 bg-green-50 text-green-500 border border-green-200 rounded-full flex items-center justify-center mx-auto mb-6 relative z-10 shadow-inner">
+          <CheckCircle2 size={48} />
+        </div>
+        <h2 className="text-3xl font-black text-slate-800 mb-2 tracking-wide relative z-10">报名成功！</h2>
+        <p className="text-slate-500 text-base font-medium relative z-10 mb-8">您的报名信息已成功提交，请关注后续的赛程安排。</p>
+        <div className="absolute -bottom-10 -right-10 text-green-50 opacity-40 text-9xl pointer-events-none"><ChessKnight /></div>
+        <TelegramBanner url={telegramUrl} context="success" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-xl mx-auto mt-6 bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in slide-in-from-bottom-4">
+      <div className="flex bg-slate-50 border-b border-slate-200">
+        <div className={`flex-1 text-center py-4 text-sm font-black tracking-widest ${step === 1 ? 'text-blue-600 border-b-4 border-blue-600 bg-white' : 'text-slate-400'}`}>1. 基本信息</div>
+        <div className={`flex-1 text-center py-4 text-sm font-black tracking-widest ${step === 2 ? 'text-blue-600 border-b-4 border-blue-600 bg-white' : 'text-slate-400'}`}>2. 规则测试</div>
+      </div>
+
+      <div className="p-8 md:p-10 relative">
+        <div className="absolute top-4 right-4 text-slate-100 opacity-60 text-6xl pointer-events-none"><ChessBishop /></div>
+        
+        {step === 1 ? (
+          <form onSubmit={handleInfoSubmit} noValidate className="space-y-6 relative z-10">
+            <div className="text-center mb-8 relative">
+              <div className="inline-flex p-4 bg-blue-50 border border-blue-100 text-blue-600 rounded-2xl mb-4 shadow-sm relative text-3xl">
+                <ChessPawn />
+              </div>
+              <h2 className="text-2xl font-black text-slate-800 tracking-wider">参赛选手报名表</h2>
+              <p className="text-blue-600 mt-2 text-sm font-bold tracking-wide">欢迎报名参加新廊华小比赛</p>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1.5">中文姓名 <span className="text-blue-500">*</span></label>
+              <input required type="text" value={formData.chineseName} onChange={e => setFormData({...formData, chineseName: e.target.value})} placeholder="例如：张三" className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 text-slate-800 text-base font-bold transition-all shadow-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1.5">英文姓名 <span className="text-blue-500">*</span></label>
+              <input required type="text" value={formData.englishName} onChange={e => setFormData({...formData, englishName: e.target.value})} placeholder="例如：ZHANG SAN" className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 text-slate-800 text-base font-bold uppercase transition-all shadow-sm" />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-1.5">家长电话 <span className="text-blue-500">*</span></label>
+              <input required type="tel" value={formData.parentPhone} onChange={e => setFormData({...formData, parentPhone: e.target.value})} placeholder="例如：0123456789" className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 text-slate-800 text-base transition-all font-mono shadow-sm font-bold" />
+            </div>
+            <div className="grid grid-cols-2 gap-5">
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">所在班级 <span className="text-blue-500">*</span></label>
+                <select required value={formData.className} onChange={e => setFormData({...formData, className: e.target.value})} className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 text-slate-800 text-base transition-all font-mono font-bold shadow-sm">
+                  <option value="">- 请选择 -</option>
+                  {classOptions.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1.5">参赛组别 <span className="text-blue-500">*</span></label>
+                <select value={formData.group} onChange={e => setFormData({...formData, group: e.target.value})} className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200 text-slate-800 text-base transition-all font-mono font-bold shadow-sm">
+                  <option value="boys">男子组</option>
+                  <option value="girls">女子组</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-lg tracking-wider transition-all shadow-lg mt-8 border border-blue-700">
+              下一步
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleQuizSubmit} noValidate className="space-y-5 animate-in fade-in relative z-10 flex flex-col">
+            <div className="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl text-sm font-bold flex items-start shadow-sm shrink-0 leading-relaxed">
+              <HelpCircle className="mr-3 flex-shrink-0 text-blue-500 mt-0.5" size={18} />
+              <span>为保证比赛质量，请回答以下基础棋理问题（必须全对才能完成报名）：</span>
+            </div>
+            
+            {/* 独立滚动条的题库区域 */}
+            <div className="max-h-[55vh] overflow-y-auto space-y-4 pr-3 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-transparent">
+              {QUIZ_QUESTIONS.map(q => (
+                <div key={q.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-colors">
+                  <p className="font-black text-slate-800 text-base mb-4 leading-relaxed">{q.text}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {Object.entries(q.options).map(([key, value]) => (
+                      <label key={key} className={`flex items-center space-x-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${answers[q.id] === key ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-white'}`}>
+                        <input type="radio" name={q.id} checked={answers[q.id] === key} onChange={() => setAnswers({...answers, [q.id]: key})} className="accent-blue-600 w-4 h-4 scale-125" /> 
+                        <span className="text-sm font-bold">{key}. {value}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex space-x-4 pt-6 border-t border-slate-200 shrink-0">
+              <button type="button" onClick={() => setStep(1)} className="flex-1 py-3.5 bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 rounded-xl font-black tracking-wide text-sm transition-all shadow-sm">返回修改</button>
+              <button type="submit" className="flex-[2] py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black tracking-wide text-base shadow-lg transition-all border border-blue-700">确认提交报名</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ================= 组件：管理员总览页 =================
+function Overview({ phase, setPhase, players, matches, setActiveView, showModal, showToast }) {
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500 print:hidden">
+      <h2 className="text-3xl font-black text-slate-800 flex items-center tracking-wider">
+        <ChessBoard className="mr-3 text-slate-800" /> 赛事总控台
+      </h2>
+      
+      <ConcurrencyWarning />
+
+      {/* 赛事进度条 */}
+      <div className="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-slate-200 p-8 md:p-10 relative overflow-hidden">
+        <div className="absolute top-0 right-0 text-slate-100 text-9xl transform rotate-12 opacity-50 pointer-events-none -mt-4 -mr-4"><Chess /></div>
+        <h3 className="text-sm font-black text-slate-500 tracking-widest mb-10 flex items-center relative z-10 uppercase">
+          <Activity className="mr-2 text-blue-500" size={16} /> 赛事流程进度
+        </h3>
+        <div className="flex items-center justify-between relative px-4 md:px-12 py-6 z-10">
+          <div className="absolute left-12 right-12 top-1/2 h-1.5 bg-slate-100 -z-10 -translate-y-1/2 rounded-full"></div>
+          <div className={`absolute left-12 top-1/2 h-1.5 ${phase === 'registration' ? 'w-0' : phase === 'active' ? 'w-1/2 bg-blue-500' : 'w-[calc(100%-6rem)] bg-blue-500'} -z-10 -translate-y-1/2 transition-all duration-700 rounded-full shadow-sm`}></div>
+          
+          <div className="flex flex-col items-center bg-white px-4">
+            <div className={`w-12 h-12 rounded-full text-base font-mono flex items-center justify-center font-black border-4 ${phase === 'registration' ? 'bg-blue-50 border-blue-500 text-blue-600 shadow-md' : 'bg-blue-500 border-blue-500 text-white shadow-lg'}`}>1</div>
+            <span className="mt-4 text-sm font-black text-slate-800 tracking-wide">公开报名阶段</span>
+            {phase === 'registration' && (
+              <button onClick={() => {
+                if(players.filter(p=>!p.withdrawn).length < 2) return showToast('活跃报名人数不足，无法开赛', 'error');
+                showModal({ type: 'confirm', title: '确认开始比赛', message: '开赛后，公开报名通道将关闭。您确定要开始排阵比赛吗？', onConfirm: () => { setPhase('active'); showToast('赛事已成功启动！'); }});
+              }} className="mt-4 px-5 py-2 bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-600 hover:text-white text-xs font-bold rounded-full shadow-sm transition-all tracking-wider">结束报名并开赛</button>
+            )}
+          </div>
+
+          <div className="flex flex-col items-center bg-white px-4">
+            <div className={`w-12 h-12 rounded-full text-base font-mono flex items-center justify-center font-black border-4 ${phase === 'registration' ? 'bg-white border-slate-200 text-slate-400' : phase === 'active' ? 'bg-indigo-50 border-indigo-500 text-indigo-600 shadow-md' : 'bg-indigo-500 border-indigo-500 text-white shadow-lg'}`}>2</div>
+            <span className="mt-4 text-sm font-black text-slate-800 tracking-wide">对局进行阶段</span>
+            {phase === 'active' && (
+              <button onClick={() => {
+                const pendingMatches = matches.filter(m => m.result === 'pending');
+                if (pendingMatches.length > 0) return showModal({ type: 'confirm', title: '强制结束赛事', message: `检测到 ${pendingMatches.length} 个尚未结算的对局，强制结束将不计算这部分成绩，确定执行吗？`, onConfirm: () => { setPhase('completed'); setActiveView('results'); showToast('赛事已强制结束'); }});
+                if (matches.length === 0) return showToast('还没有任何已完成的对局数据', 'error');
+                showModal({ type: 'confirm', title: '结算赛事成绩', message: '所有对局已完成，即将生成并公示最终成绩单。确认结束比赛？', onConfirm: () => { setPhase('completed'); setActiveView('results'); showToast('成绩结算完毕'); }});
+              }} className="mt-4 px-5 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white text-xs font-bold rounded-full shadow-sm transition-all tracking-wider">结束赛事并公示</button>
+            )}
+          </div>
+
+          <div className="flex flex-col items-center bg-white px-4">
+            <div className={`w-12 h-12 rounded-full text-base font-mono flex items-center justify-center font-black border-4 ${phase === 'completed' ? 'bg-green-50 border-green-500 text-green-600 shadow-md' : 'bg-white border-slate-200 text-slate-400'}`}>3</div>
+            <span className="mt-4 text-sm font-black text-slate-800 tracking-wide">成绩公示阶段</span>
+          </div>
+        </div>
+      </div>
+      
+      {/* 数据总览 */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white rounded-3xl shadow-md border border-slate-200 p-8 flex items-center space-x-6 hover:shadow-xl transition-all relative overflow-hidden group">
+          <div className="p-4 bg-indigo-50 text-indigo-600 rounded-2xl relative z-10 shadow-inner"><ChessKnight size={32} /></div>
+          <div className="relative z-10"><p className="text-sm text-slate-500 font-bold tracking-widest mb-1.5 uppercase">男子组</p><p className="text-4xl font-black text-slate-800 font-mono">{players.filter(p => p.group === 'boys').length} <span className="text-base text-slate-400 font-bold font-sans">人</span></p></div>
+          <div className="absolute right-[-10%] bottom-[-20%] text-indigo-50 opacity-60 text-8xl pointer-events-none group-hover:scale-110 transition-transform"><ChessKing /></div>
+        </div>
+        <div className="bg-white rounded-3xl shadow-md border border-slate-200 p-8 flex items-center space-x-6 hover:shadow-xl transition-all relative overflow-hidden group">
+          <div className="p-4 bg-pink-50 text-pink-600 rounded-2xl relative z-10 shadow-inner"><ChessQueen size={32} /></div>
+          <div className="relative z-10"><p className="text-sm text-slate-500 font-bold tracking-widest mb-1.5 uppercase">女子组</p><p className="text-4xl font-black text-slate-800 font-mono">{players.filter(p => p.group === 'girls').length} <span className="text-base text-slate-400 font-bold font-sans">人</span></p></div>
+          <div className="absolute right-[-10%] bottom-[-20%] text-pink-50 opacity-60 text-8xl pointer-events-none group-hover:scale-110 transition-transform"><ChessQueen /></div>
+        </div>
+        <div className="bg-white rounded-3xl shadow-md border border-slate-200 p-8 flex items-center space-x-6 hover:shadow-xl transition-all relative overflow-hidden group">
+          <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl relative z-10 shadow-inner"><ChessBoard size={32} /></div>
+          <div className="relative z-10"><p className="text-sm text-slate-500 font-bold tracking-widest mb-1.5 uppercase">已完赛</p><p className="text-4xl font-black text-slate-800 font-mono"><span className="text-blue-600">{matches.filter(m => m.result !== 'pending').length}</span><span className="text-slate-300 text-2xl mx-1">/</span>{matches.length} <span className="text-base text-slate-400 font-bold font-sans">场</span></p></div>
+          <div className="absolute right-[-10%] bottom-[-20%] text-blue-50 opacity-60 text-8xl pointer-events-none group-hover:scale-110 transition-transform"><ChessBoard /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ================= 组件：组别管理总容器 =================
+function GroupView({ group, phase, players, setPlayers, matches, setMatches, showModal, showToast, openProfile, isAdmin, classOptions }) {
+  const [tab, setTab] = useState('leaderboard'); 
+  const groupNameCN = group === 'boys' ? '男子组' : '女子组';
+  const themeColor = group === 'boys' ? 'indigo' : 'pink';
+
+  const groupPlayers = players.filter(p => p.group === group);
+  const groupMatches = matches.filter(m => m.group === group);
+
+  // 如果不是管理员，强制显示积分榜且不显示顶部的切换按钮
+  useEffect(() => {
+    if (!isAdmin && tab !== 'leaderboard') {
+      setTab('leaderboard');
+    }
+  }, [isAdmin, tab]);
+
+  const leaderboard = useMemo(() => {
+    return getGroupLeaderboard(groupPlayers, groupMatches);
+  }, [groupPlayers, groupMatches]);
+
+  return (
+    <div className="animate-in slide-in-from-bottom-4 duration-500 print:w-full">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 space-y-4 sm:space-y-0 print:hidden">
+        <h2 className={`text-3xl font-black flex items-center tracking-widest text-${themeColor}-700`}>
+          {group === 'boys' ? <ChessKnight className="mr-3" /> : <ChessQueen className="mr-3" />} {groupNameCN}{isAdmin ? '管理' : '战况'}
+        </h2>
+        {isAdmin && (
+          <div className="bg-white border border-slate-200 rounded-xl p-1.5 flex self-start shadow-sm">
+            <button onClick={() => setTab('players')} className={`px-5 py-2.5 rounded-lg text-sm font-bold tracking-wider transition-all duration-300 ${tab === 'players' ? `bg-${themeColor}-50 text-${themeColor}-700 border border-${themeColor}-200 shadow-sm` : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50 border border-transparent'}`}>参赛名单</button>
+            <button onClick={() => setTab('matches')} disabled={phase === 'registration'} className={`px-5 py-2.5 rounded-lg text-sm font-bold tracking-wider transition-all duration-300 ${phase === 'registration' ? 'opacity-30 cursor-not-allowed text-slate-400' : tab === 'matches' ? `bg-${themeColor}-50 text-${themeColor}-700 border border-${themeColor}-200 shadow-sm` : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50 border border-transparent'}`}>排阵与录入</button>
+            <button onClick={() => setTab('leaderboard')} className={`px-5 py-2.5 rounded-lg text-sm font-bold tracking-wider transition-all duration-300 ${tab === 'leaderboard' ? `bg-${themeColor}-50 text-${themeColor}-700 border border-${themeColor}-200 shadow-sm` : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50 border border-transparent'}`}>实时积分榜</button>
+          </div>
+        )}
+      </div>
+
+      <div className={`bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden relative print:shadow-none print:border-none`}>
+        <div className={`absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-${themeColor}-500 to-${themeColor}-400 print:hidden`}></div>
+        {tab === 'players' && isAdmin && <PlayerManager players={groupPlayers} setPlayers={setPlayers} allPlayers={players} matches={groupMatches} group={group} themeColor={themeColor} phase={phase} showModal={showModal} showToast={showToast} openProfile={openProfile} classOptions={classOptions} />}
+        {tab === 'matches' && isAdmin && phase !== 'registration' && <MatchManager players={groupPlayers} matches={groupMatches} setMatches={setMatches} allMatches={matches} group={group} themeColor={themeColor} phase={phase} showModal={showModal} showToast={showToast} groupNameCN={groupNameCN} />}
+        {tab === 'leaderboard' && (
+          phase === 'registration' ? (
+            <div className="py-32 flex flex-col items-center justify-center bg-gradient-to-b from-slate-50 to-white print:hidden border-2 border-dashed border-slate-200 rounded-3xl m-8">
+              <div className="relative mb-8">
+                <Lock size={80} className="text-slate-200 drop-shadow-sm" />
+                <div className="absolute -bottom-2 -right-2 bg-blue-500 text-white rounded-full p-2.5 shadow-lg animate-bounce">
+                  <CalendarDays size={24} />
+                </div>
+              </div>
+              <h2 className="text-3xl font-black tracking-wider mb-4 text-slate-800">排行榜暂未开放</h2>
+              <p className="text-base text-slate-500 font-bold bg-slate-100 px-6 py-2.5 rounded-full shadow-inner border border-slate-200 tracking-wide">当前处于选手报名阶段，比赛正式开始后将展示实时积分！</p>
+            </div>
+          ) : (
+            <Leaderboard tabData={leaderboard} themeColor={themeColor} groupName={groupNameCN} showToast={showToast} group={group} openProfile={openProfile} isAdmin={isAdmin} />
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ================= 子组件：对局与瑞士制排阵 =================
+function MatchManager({ players, matches, setMatches, allMatches, group, themeColor, phase, showModal, showToast, groupNameCN }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const activePlayers = players.filter(p => !p.withdrawn);
+  const currentRound = Math.max(0, ...matches.map(m => m.round || 0));
+  const recommendedRounds = Math.max(1, Math.ceil(Math.log2(Math.max(activePlayers.length, 1))));
+
+  const generateSwissPairing = () => {
+    if (activePlayers.length < 2) return showToast('活跃参赛人数不足，无法排阵', 'error');
+    if (matches.some(m => m.result === 'pending')) return showToast('需全场成绩录入完毕后，才能生成下一轮', 'error');
+
+    showModal({
+      type: 'confirm',
+      title: '生成瑞士制新一轮',
+      message: `当前共有 ${activePlayers.length} 位活跃选手。系统将自动匹配积分相近且未曾交手的选手。您确定要生成第 [ ${currentRound + 1} ] 轮对阵表吗？`,
+      onConfirm: () => {
+        const stats = getGroupLeaderboard(players, matches); // 传入所有players保证历史战绩可用
+        const activeStats = stats.filter(p => !p.withdrawn); // 仅为活跃选手排阵
+        
+        let newMatches = [];
+        let paired = new Set();
+        let nextRound = currentRound + 1;
+
+        for (let i = 0; i < activeStats.length; i++) {
+          if (paired.has(activeStats[i].id)) continue;
+          let opponentIndex = -1;
+          for (let j = i + 1; j < activeStats.length; j++) {
+            if (paired.has(activeStats[j].id)) continue;
+            const hasPlayed = matches.some(m => (m.p1 === activeStats[i].id && m.p2 === activeStats[j].id) || (m.p1 === activeStats[j].id && m.p2 === activeStats[i].id));
+            if (!hasPlayed) { opponentIndex = j; break; }
+          }
+          if (opponentIndex !== -1) {
+            newMatches.push({
+              id: 'm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+              p1: activeStats[i].id, p2: activeStats[opponentIndex].id, group: group, result: 'pending', round: nextRound
+            });
+            paired.add(activeStats[i].id); paired.add(activeStats[opponentIndex].id);
+          }
+        }
+
+        // 处理轮空的单人
+        let unpairedCount = 0;
+        for (let i = 0; i < activeStats.length; i++) {
+          if (!paired.has(activeStats[i].id)) {
+            newMatches.push({
+              id: 'm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+              p1: activeStats[i].id, p2: 'BYE', group: group, result: 'p1_win', round: nextRound // 轮空直接判胜
+            });
+            paired.add(activeStats[i].id);
+            unpairedCount++;
+          }
+        }
+
+        if (newMatches.length === 0) {
+          showToast('无法生成：所有选手之间似乎都已交过手', 'error');
+        } else {
+          setMatches([...allMatches, ...newMatches]);
+          showToast(`第 ${nextRound} 轮排阵成功！生成了 ${newMatches.length} 场对局。${unpairedCount > 0 ? ' [有1人自动轮空判胜]' : ''}`);
+        }
+      }
+    });
+  };
+
+  const isLocked = phase === 'completed';
+
+  const filteredMatches = matches.filter(m => {
+    const p1Name = getPlayerNameUtility(m.p1, players);
+    const p2Name = getPlayerNameUtility(m.p2, players);
+    return p1Name.includes(searchQuery) || p2Name.includes(searchQuery) || (m.round && `第${m.round}轮`.includes(searchQuery));
+  });
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="flex flex-col md:flex-row min-h-[600px] print:w-full print:m-0">
+      <div className="w-full md:w-1/3 border-r border-slate-200 bg-slate-50/50 p-8 flex flex-col relative print:hidden">
+        
+        <ConcurrencyWarning />
+
+        <button onClick={generateSwissPairing} disabled={isLocked} className={`w-full py-4 px-4 flex justify-center items-center rounded-xl font-black tracking-widest text-base transition-all duration-300 shadow-md mb-4 ${isLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : `bg-${themeColor}-600 text-white hover:bg-${themeColor}-700 hover:shadow-lg`}`}>
+          <Chess className="mr-3" size={18} /> 一键生成瑞士制排阵
+        </button>
+
+        <button onClick={handlePrint} className="w-full py-3.5 px-4 flex justify-center items-center bg-white border-2 border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 rounded-xl font-bold tracking-wide transition-all shadow-sm">
+          <Printer size={18} className="mr-2" /> 打印当前对阵表
+        </button>
+        
+        <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+          <div className="flex flex-col">
+            <span className="text-xs font-bold text-slate-400 tracking-widest uppercase mb-1.5">赛程进度指示</span>
+            <span className="text-sm font-bold text-slate-800">活跃人数: <span className="font-mono text-base ml-1">{activePlayers.length}</span></span>
+          </div>
+          <div className="text-right">
+            <div className="text-3xl font-black font-mono">
+              <span className={currentRound >= recommendedRounds ? "text-green-500 drop-shadow-sm" : `text-${themeColor}-600 drop-shadow-sm`}>{currentRound}</span> 
+              <span className="text-slate-300 text-2xl mx-2">/</span> 
+              <span className="text-slate-400">{recommendedRounds}</span>
+            </div>
+            <span className="text-xs font-bold text-slate-400 tracking-widest uppercase">建议最少轮数</span>
+          </div>
+        </div>
+
+        <div className={`mt-5 bg-white p-5 rounded-2xl border border-slate-200 text-xs font-medium text-slate-600 space-y-2.5 leading-relaxed shadow-sm relative overflow-hidden`}>
+          <div className={`absolute bottom-[-10%] right-[-5%] text-${themeColor}-100 opacity-60 text-6xl pointer-events-none`}><ChessKnight /></div>
+          <p className={`text-${themeColor}-700 font-black text-sm relative z-10 tracking-widest`}>排阵与弃权规则：</p>
+          <p className="relative z-10">1. 如果单数人参赛，系统会自动给最后一名匹配名为「轮空 (BYE)」的对手，并自动为其加1分。</p>
+          <p className="relative z-10">2. 下方「更多...」菜单内支持判罚单方弃权或双弃权。</p>
+        </div>
+      </div>
+
+      <div id="print-section" className="w-full md:w-2/3 flex flex-col bg-white print:w-full">
+        <div className="hidden print:block text-center mb-6" id="print-header">
+           <h2 className="text-2xl font-bold">{groupNameCN} 对阵表</h2>
+        </div>
+        <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 print:hidden">
+          <div className="relative w-72">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+            <input type="text" placeholder="搜索姓名或轮次(如:第1轮)..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} className="w-full pl-11 pr-4 py-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-800 font-bold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all shadow-sm" />
+          </div>
+        </div>
+
+        <div className="flex-1 p-5 overflow-y-auto max-h-[650px] space-y-3.5 print:overflow-visible print:max-h-none">
+          {filteredMatches.length === 0 ? (
+            <div className="text-center py-16 text-slate-400 font-black tracking-widest text-base border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 print:hidden">暂无对局记录</div>
+          ) : (
+            filteredMatches.slice().reverse().map((match, idx) => (
+              <div key={match.id} className={`border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between hover:border-${themeColor}-400 transition-all bg-white shadow-sm hover:shadow-md gap-4 print:shadow-none print:border-b print:rounded-none print:flex-row`}>
+                <div className="flex items-center space-x-3 w-full sm:w-auto justify-center flex-1">
+                  <span className="text-xs font-black font-mono text-slate-500 w-14 text-center bg-slate-100 py-1.5 rounded-lg border border-slate-200 print:border-none print:bg-transparent shadow-inner">R{match.round||1}</span>
+                  <span className="text-xs font-mono text-slate-300 print:block w-8 hidden">#{filteredMatches.length - idx}</span>
+                  
+                  <div className={`text-lg font-black w-28 text-center tracking-wide ${match.result === 'p1_win' || match.result === 'p1_forfeit_win' ? 'text-green-700' : (match.result.includes('p2_') || match.result === 'double_forfeit') ? 'text-slate-400 line-through' : 'text-slate-800'} print:text-black print:no-underline`}>
+                    {getPlayerNameUtility(match.p1, players)}
+                  </div>
+                  
+                  <div className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-md text-xs font-black tracking-widest text-slate-400 print:border-none print:bg-transparent print:text-black">VS</div>
+                  
+                  <div className={`text-lg font-black w-28 text-center tracking-wide ${match.result === 'p2_win' || match.result === 'p2_forfeit_win' ? 'text-green-700' : (match.result.includes('p1_') || match.result === 'double_forfeit') ? 'text-slate-400 line-through' : match.p2 === 'BYE' ? 'text-indigo-600' : 'text-slate-800'} print:text-black print:no-underline`}>
+                    {getPlayerNameUtility(match.p2, players)}
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2 print:hidden">
+                  {match.result === 'pending' ? (
+                    isLocked ? <span className="text-xs font-bold text-slate-400 border border-slate-200 px-3 bg-slate-50 rounded-lg py-1.5">未完赛作废</span> :
+                    <>
+                      <button onClick={() => {setMatches(allMatches.map(m=>m.id===match.id?{...m,result:'p1_win'}:m)); showToast('已录入：左方胜')}} className="px-4 py-2 bg-green-50 border border-green-200 hover:bg-green-100 text-green-700 rounded-xl text-sm font-black transition-all shadow-sm whitespace-nowrap">左胜</button>
+                      <button onClick={() => {setMatches(allMatches.map(m=>m.id===match.id?{...m,result:'draw'}:m)); showToast('已录入：和棋')}} className="px-4 py-2 bg-slate-100 border border-slate-300 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-black transition-all shadow-sm whitespace-nowrap">和棋</button>
+                      <button onClick={() => {setMatches(allMatches.map(m=>m.id===match.id?{...m,result:'p2_win'}:m)); showToast('已录入：右方胜')}} className="px-4 py-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 rounded-xl text-sm font-black transition-all shadow-sm whitespace-nowrap">右胜</button>
+                      
+                      <select onChange={(e) => {if(e.target.value) { setMatches(allMatches.map(m=>m.id===match.id?{...m,result:e.target.value}:m)); showToast('特殊判决已录入'); }}} className="ml-1 px-2 py-2 bg-white border-2 border-slate-200 rounded-xl text-xs font-bold text-slate-500 outline-none hover:bg-slate-50 hover:border-slate-300 cursor-pointer transition-colors">
+                        <option value="">更多...</option>
+                        <option value="p1_forfeit_win">左方弃权胜 (1F-0F)</option>
+                        <option value="p2_forfeit_win">右方弃权胜 (0F-1F)</option>
+                        <option value="double_forfeit">双方弃权 (0F-0F)</option>
+                      </select>
+                    </>
+                  ) : (
+                    <div className="flex items-center space-x-3">
+                      <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-black tracking-widest border-2 ${match.result.includes('forfeit') ? 'bg-orange-50 border-orange-200 text-orange-600' : match.result === 'draw' ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-green-50 border-green-200 text-green-700'}`}>
+                        <CheckCircle2 size={14} className="mr-1.5" />
+                        {match.result === 'p1_forfeit_win' ? '左弃权胜' : match.result === 'p2_forfeit_win' ? '右弃权胜' : match.result === 'double_forfeit' ? '双弃权' : match.result === 'draw' ? '已和棋' : '已结算'}
+                      </span>
+                      {!isLocked && <button onClick={() => setMatches(allMatches.map(m=>m.id===match.id?{...m,result:'pending'}:m))} className="text-xs font-bold text-blue-500 hover:text-blue-700 tracking-wide underline transition-colors whitespace-nowrap">重置</button>}
+                    </div>
+                  )}
+                  {!isLocked && <button onClick={() => showModal({ type:'confirm', message:'警告：确定要删除这条对局记录吗？', onConfirm: ()=>setMatches(allMatches.filter(m=>m.id!==match.id)) })} className="ml-2 text-slate-300 hover:text-red-500 transition-colors p-2" title="删除记录"><XCircle size={20} /></button>}
+                </div>
+                
+                <div className="hidden print:block text-slate-300 w-24 border-b border-slate-300"></div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ================= 子组件：选手管理 =================
+function PlayerManager({ players, setPlayers, allPlayers, matches, group, themeColor, phase, showModal, showToast, openProfile, classOptions }) {
+  const [formData, setFormData] = useState({ chineseName: '', englishName: '', className: '', parentPhone: '' });
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleAddPlayer = (e) => {
+    e.preventDefault();
+    if (phase === 'completed') return showToast('赛事已结束，无法再添加选手', 'error');
+    if (!formData.chineseName.trim() || !formData.className || !formData.parentPhone.trim()) return showToast('请填写完整的必填信息', 'error');
+    
+    setPlayers([...allPlayers, { id: Date.now().toString(), name: formData.chineseName.trim(), englishName: formData.englishName.trim().toUpperCase(), className: formData.className, parentPhone: formData.parentPhone.trim(), group, withdrawn: false }]);
+    setFormData({ chineseName: '', englishName: '', className: '', parentPhone: '' });
+    showToast('新选手添加成功！');
+  };
+
+  const removePlayer = (id) => {
+    if (phase === 'completed') return showToast('赛事已结束，无法移除选手', 'error');
+    if (matches && matches.some(m => m.p1 === id || m.p2 === id)) {
+      return showToast('该选手已有交手记录，直接移除会导致记分崩盘。请使用"退赛"功能。', 'error');
+    }
+    showModal({ type: 'confirm', title: '彻底移除选手', message: '确定要将该选手移出本次比赛吗？（只适用于一盘没下的人）', onConfirm: () => { setPlayers(allPlayers.filter(p => p.id !== id)); showToast('选手已移除'); }});
+  };
+
+  const toggleWithdraw = (id, currentStatus) => {
+    if (phase === 'completed') return showToast('赛事已结束，不可更改状态', 'error');
+    const action = currentStatus ? '恢复参赛' : '设为退赛';
+    showModal({ 
+      type: 'confirm', 
+      title: `${action}`, 
+      message: currentStatus ? `确定让该选手恢复后续赛程的排阵吗？` : `设为退赛后，该选手现有的积分将会保留，但后续轮次将不会再被排到对局中。确定执行吗？`, 
+      onConfirm: () => { 
+        setPlayers(allPlayers.map(p => p.id === id ? {...p, withdrawn: !currentStatus} : p)); 
+        showToast(`已${action}`); 
+      }
+    });
+  };
+
+  const filteredPlayers = players.filter(p => p.name.includes(searchQuery) || p.className?.includes(searchQuery));
+
+  return (
+    <div className="p-8">
+      {phase !== 'completed' && (
+        <div className="mb-8 bg-slate-50 p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+          <div className={`absolute top-0 left-0 w-1.5 h-full bg-${themeColor}-400`}></div>
+          <label className="block text-sm font-black text-slate-800 mb-4 flex items-center tracking-widest"><UserPlus size={16} className="mr-2 text-slate-500" /> 管理员内部补报通道</label>
+          <form onSubmit={handleAddPlayer} noValidate className="flex flex-col md:flex-row gap-4">
+            <input required type="text" placeholder="中文姓名" value={formData.chineseName} onChange={e => setFormData({...formData, chineseName: e.target.value})} className="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-3 outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 text-sm font-bold text-slate-800 shadow-sm" />
+            <input type="text" placeholder="英文名(选填)" value={formData.englishName} onChange={e => setFormData({...formData, englishName: e.target.value})} className="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-3 outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 text-sm font-bold uppercase text-slate-800 shadow-sm" />
+            <select required value={formData.className} onChange={e => setFormData({...formData, className: e.target.value})} className="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-3 outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 text-sm font-bold text-slate-800 shadow-sm">
+              <option value="">选择班级</option>
+              {classOptions.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <input required type="tel" placeholder="家长电话" value={formData.parentPhone} onChange={e => setFormData({...formData, parentPhone: e.target.value})} className="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-3 outline-none focus:border-slate-800 focus:ring-1 focus:ring-slate-800 text-sm font-mono font-bold text-slate-800 shadow-sm" />
+            <button type="submit" className={`bg-slate-800 hover:bg-slate-900 text-white px-8 py-3 rounded-xl font-black text-sm tracking-widest transition-all shadow-md`}>添加选手</button>
+          </form>
+        </div>
+      )}
+
+      <div>
+        <div className="flex flex-col sm:flex-row justify-between items-center mb-6 border-b border-slate-100 pb-4">
+          <h3 className="font-black text-lg text-slate-800 mb-3 sm:mb-0 tracking-widest uppercase">当前参赛名单 ({players.length}人)</h3>
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+            <input type="text" placeholder="搜索姓名或班级..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} className="pl-11 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-800 outline-none w-64 focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition-all shadow-sm" />
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {filteredPlayers.map(player => {
+            const hasPlayed = matches && matches.some(m => m.p1 === player.id || m.p2 === player.id);
+            return (
+              <div key={player.id} className={`bg-white border-2 ${player.withdrawn ? 'border-red-200 bg-red-50/30' : 'border-slate-200 hover:border-slate-400'} rounded-2xl p-4 transition-colors flex justify-between items-center shadow-sm relative overflow-hidden group`}>
+                <div className={`absolute top-0 left-0 w-1.5 h-full ${player.withdrawn ? 'bg-red-400' : `bg-${themeColor}-300 group-hover:bg-${themeColor}-500 transition-colors`}`}></div>
+                
+                <div className="flex flex-col pl-4 cursor-pointer flex-1" onClick={() => openProfile(player.id)} title="点击查看个人战绩">
+                  <div className="flex items-center space-x-2">
+                    <span className={`font-black text-lg hover:underline ${player.withdrawn ? 'text-slate-500 line-through' : 'text-slate-800'}`}>{player.name}</span>
+                    {player.withdrawn && <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-black tracking-widest">退赛</span>}
+                  </div>
+                  <div className="flex items-center space-x-2 mt-1.5">
+                    <span className="text-xs font-black text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md shadow-sm">{player.className}</span>
+                    <span className="text-xs text-slate-400 font-mono font-bold">{player.englishName}</span>
+                  </div>
+                </div>
+
+                {phase !== 'completed' && (
+                  <div className="flex flex-col space-y-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => toggleWithdraw(player.id, player.withdrawn)} className={`p-2 rounded-lg transition-colors ${player.withdrawn ? 'text-green-600 hover:bg-green-100' : 'text-orange-500 hover:bg-orange-100'}`} title={player.withdrawn ? "恢复参赛" : "设为退赛"}>
+                      <UserMinus size={16} />
+                    </button>
+                    {!hasPlayed && (
+                      <button onClick={() => removePlayer(player.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="彻底删除">
+                        <XCircle size={16} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {filteredPlayers.length === 0 && <div className="text-slate-400 col-span-full py-16 text-center border-2 border-dashed border-slate-200 rounded-3xl font-black tracking-widest bg-slate-50 text-lg">未找到相关选手信息</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ================= 子组件：积分榜与导出 =================
+function Leaderboard({ tabData, themeColor, groupName, showToast, group, openProfile, isAdmin }) {
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const handleExportCSV = () => {
+    let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
+    csvContent += "名次,班级,中文姓名,英文姓名,状态,家长电话,总积分,BHC1,BH,SB,PS,DE,WIN,BWG,已赛,和,负\n";
+    tabData.forEach((row, index) => {
+      let status = row.withdrawn ? '已退赛' : '正常';
+      csvContent += `${index + 1},${row.className || ''},${row.name},${row.englishName || ''},${status},${row.parentPhone || ''},${row.points},${row.bhc1},${row.bh},${row.sb},${row.ps},${row.de},${row.wins},${row.bwg},${row.played},${row.draws},${row.losses}\n`;
+    });
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `新廊华小_${groupName}_成绩表.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const generateCertificate = (player, rank) => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1130;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 100, canvas.width/2, canvas.height/2, 800);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(1, '#fdfaf0');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#c5a059'; 
+      ctx.lineWidth = 20;
+      ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(70, 70, canvas.width - 140, canvas.height - 140);
+      ctx.strokeStyle = '#e0c99a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(80, 80, canvas.width - 160, canvas.height - 160);
+
+      ctx.fillStyle = '#c5a059';
+      ctx.font = '80px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('♚', canvas.width / 2, 180);
+
+      // 加入 Apple 字体适配
+      ctx.font = 'bold 80px "SimHei", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+      ctx.fillText('荣 誉 证 书', canvas.width / 2, 300);
+      ctx.font = 'bold 30px "Arial", sans-serif';
+      ctx.fillText('CERTIFICATE OF HONOR', canvas.width / 2, 360);
+
+      ctx.fillStyle = '#333333';
+      ctx.font = 'bold 45px "SimSun", "Songti SC", "STSong", "Microsoft YaHei", serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`兹证明： ${player.className} ${player.name} (${player.englishName || ''})`, 250, 530);
+
+      ctx.font = '40px "SimSun", "Songti SC", "STSong", "Microsoft YaHei", serif';
+      ctx.fillStyle = '#444444';
+      const achievement = rank <= 3 ? `荣获 第 ${rank} 名` : '表现优异，荣获 优胜奖';
+      ctx.fillText(`在 “新廊华小国际象棋锦标赛” ${groupName} 中，`, 250, 650);
+      ctx.fillText(`${achievement}。`, 250, 750);
+      ctx.fillText('特发此证，以资鼓励。', 250, 850);
+
+      ctx.textAlign = 'center';
+      ctx.font = '35px "SimHei", "PingFang SC", "Hiragino Sans GB", sans-serif';
+      ctx.fillStyle = '#333333';
+      ctx.fillText('新廊华小赛事组委会', canvas.width - 400, 950);
+      const date = new Date();
+      ctx.fillText(`${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`, canvas.width - 400, 1020);
+
+      ctx.beginPath();
+      ctx.arc(canvas.width - 400, 970, 90, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(211, 47, 47, 0.7)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(canvas.width - 400, 970, 80, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(211, 47, 47, 0.7)';
+      ctx.font = 'bold 28px "SimHei", "PingFang SC", sans-serif';
+      ctx.fillText('国际象棋', canvas.width - 400, 960);
+      ctx.fillText('专用章', canvas.width - 400, 1000);
+
+      const link = document.createElement('a');
+      link.download = `${player.name}_${groupName}_证书.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      
+      if(showToast) showToast(`已为您下载 ${player.name} 的电子证书！`);
+    } catch(e) {
+      console.error(e);
+      if(showToast) showToast('生成证书失败，请重试', 'error');
+    }
+  };
+
+  const renderTable = (isBig) => (
+    <table className={`w-full text-left border-collapse ${isBig ? 'min-w-full' : 'min-w-[800px]'}`}>
+      <thead>
+        <tr className={`${isBig ? 'bg-slate-800 text-white text-base' : 'bg-slate-100 text-slate-700 text-sm'} font-black tracking-widest border-b-2 border-slate-300`}>
+          <th className="px-5 py-5 rounded-tl-xl">排名</th>
+          <th className="px-5 py-5">班级</th>
+          {/* 移动端固定列首 */}
+          <th className={`px-5 py-5 sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r ${isBig ? 'bg-slate-800 border-slate-700' : 'bg-slate-100 border-slate-200'}`}>选手姓名</th>
+          <th className={`px-5 py-5 text-blue-500`}>总积分</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Buchholz Cut 1 (扣除最低分对手的对手分之和)">BHC1</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Buchholz (对手分之和)">BH</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Sonneborn-Berger (胜局对手分+和局对手分一半)">SB</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Progressive Score (累进分)">PS</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Direct Encounter (同分选手交手得分)">DE</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Wins (胜局数)">W</th>
+          <th className="px-4 py-5 font-mono cursor-help" title="Black Wins Game (后手胜局数)">BW</th>
+          {!isBig && <th className="px-5 py-5 text-center rounded-tr-xl">操作</th>}
+        </tr>
+      </thead>
+      <tbody className={`divide-y divide-slate-200 ${isBig ? 'text-xl' : 'text-base'} font-sans`}>
+        {tabData.length === 0 ? (<tr><td colSpan="12" className="text-center py-16 text-slate-400 font-black tracking-widest bg-white">暂无成绩数据</td></tr>) : (
+          tabData.map((player, index) => (
+            <tr key={player.id} className={`hover:bg-blue-50/50 transition-colors bg-white ${player.withdrawn ? 'opacity-50' : 'even:bg-slate-50/50'}`}>
+              <td className="px-5 py-5">
+                {index === 0 ? <Crown className="text-yellow-500 drop-shadow-sm" size={isBig ? 32 : 24} /> : index === 1 ? <Crown className="text-slate-400 drop-shadow-sm" size={isBig ? 32 : 24} /> : index === 2 ? <Crown className="text-amber-600 drop-shadow-sm" size={isBig ? 32 : 24} /> : <span className="text-slate-500 font-black ml-1 font-mono">{index + 1}</span>}
+              </td>
+              <td className="px-5 py-5 text-slate-600 font-mono font-black">{player.className}</td>
+              {/* 移动端固定列 */}
+              <td className={`px-5 py-5 font-black whitespace-nowrap cursor-pointer hover:text-blue-600 hover:underline sticky left-0 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] border-r ${player.withdrawn ? 'bg-slate-50 border-slate-200 text-slate-500 line-through' : 'bg-white border-slate-100 text-slate-800'}`} onClick={() => !isBig && openProfile(player.id)}>
+                {player.name}
+                {player.withdrawn && <span className={`ml-2 text-red-500 font-black ${isBig ? 'text-base' : 'text-xs'}`}>(退赛)</span>}
+              </td>
+              <td className={`px-5 py-5 font-black text-${themeColor}-600 ${isBig ? 'text-3xl' : 'text-xl'} font-mono bg-blue-50/30`}>{player.points}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.bhc1}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.bh}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.sb}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.ps}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.de}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.wins}</td>
+              <td className="px-4 py-5 text-slate-600 font-mono font-bold">{player.bwg}</td>
+              {!isBig && (
+                <td className="px-5 py-5 text-center">
+                  <button onClick={() => openProfile(player.id)} className={`mr-2 inline-flex items-center justify-center p-2.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 rounded-xl transition-all shadow-sm`} title="查看战绩详情">
+                    <Eye size={20} />
+                  </button>
+                  <button onClick={() => generateCertificate(player, index + 1)} className={`inline-flex items-center justify-center p-2.5 text-slate-400 hover:text-${themeColor}-600 hover:bg-${themeColor}-50 border border-transparent hover:border-${themeColor}-200 rounded-xl transition-all shadow-sm`} title="下载荣誉证书">
+                    <Award size={20} />
+                  </button>
+                </td>
+              )}
+            </tr>
+          ))
+        )}
+      </tbody>
+    </table>
+  );
+
+  if (isFullscreen) {
+    return (
+      <div className="fixed inset-0 z-[100] bg-slate-100 overflow-auto animate-in fade-in flex flex-col">
+        <div className="p-8 bg-slate-800 text-white shadow-xl flex justify-between items-center sticky top-0 z-20 border-b-4 border-blue-500">
+          <div className="flex items-center">
+            <Trophy className={`text-yellow-400 mr-5`} size={48} />
+            <div>
+              <h1 className="text-4xl font-black tracking-widest text-white">新廊华小 - {groupName} 实时积分大屏</h1>
+              <p className="text-blue-300 font-bold mt-2 tracking-widest uppercase">Live Leaderboard Projection</p>
+            </div>
+          </div>
+          <button onClick={() => setIsFullscreen(false)} className="px-8 py-4 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-black text-xl transition-all shadow-lg flex items-center border border-red-600">
+            <XCircle size={24} className="mr-3"/> 退出投屏
+          </button>
+        </div>
+        <div className="p-10 flex-1 relative overflow-hidden">
+          <div className="absolute top-[20%] right-[-5%] text-slate-200 opacity-50 text-[40rem] pointer-events-none transform rotate-12 z-0"><ChessKnight /></div>
+          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden relative z-10 border border-slate-200">
+            {renderTable(true)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className={`bg-white px-8 py-5 border-b border-slate-200 flex items-center justify-between`}>
+        <div className="flex items-center">
+          <Trophy className={`text-${themeColor}-500 mr-3`} size={24} />
+          <h3 className={`font-black text-lg text-slate-800 tracking-widest`}>赛事积分排行榜</h3>
+        </div>
+        <div className="flex space-x-3">
+          <button onClick={() => setIsFullscreen(true)} className={`flex items-center space-x-2 text-sm font-black tracking-widest bg-blue-50 border border-blue-200 hover:bg-blue-600 hover:border-blue-600 hover:text-white text-blue-700 px-5 py-2.5 rounded-xl transition-all shadow-sm`}>
+            <Tv size={16} /> <span>全屏投屏展示</span>
+          </button>
+          {isAdmin && (
+            <button onClick={handleExportCSV} className={`flex items-center space-x-2 text-sm font-black tracking-widest uppercase bg-slate-800 border border-slate-700 hover:bg-slate-900 text-white px-5 py-2.5 rounded-xl transition-all shadow-sm`}>
+              <Download size={16} /> <span>导出 CSV</span>
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="overflow-x-auto relative">
+        {renderTable(false)}
+      </div>
+    </div>
+  );
+}
+
+// ================= 名次大厅与颁奖台 =================
+function PodiumBox({ topPlayers, title, color }) {
+  return (
+    <div className="bg-white rounded-3xl shadow-xl border border-slate-200 p-8 md:p-12 text-center flex-1 relative overflow-hidden group hover:shadow-2xl transition-shadow">
+      <div className={`absolute top-0 left-0 w-full h-2 bg-${color}-500`}></div>
+      <h3 className={`text-3xl font-black mb-12 text-${color}-600 border-b-4 border-slate-100 pb-5 inline-block tracking-widest relative z-10`}>{title} - 荣耀榜</h3>
+      <div className={`absolute top-6 right-6 text-${color}-50 text-8xl opacity-60 pointer-events-none z-0`}><Crown /></div>
+      
+      {topPlayers.length === 0 ? (<p className="text-slate-400 font-bold tracking-widest text-base relative z-10 py-10 border-2 border-dashed border-slate-100 rounded-2xl">暂无排名数据</p>) : (
+        <div className="flex items-end justify-center space-x-2 sm:space-x-8 h-72 relative z-10">
+          {topPlayers[1] && (
+            <div className="flex flex-col items-center w-32 animate-in slide-in-from-bottom-4 relative z-10" style={{animationDelay: '100ms'}}>
+              <span className="text-xs text-slate-500 font-mono font-bold bg-slate-50 px-3 py-1 rounded-full mb-2 border border-slate-200 shadow-sm">{topPlayers[1].className}</span>
+              <span className="font-black text-slate-800 mb-1.5 truncate w-full text-xl">{topPlayers[1].name}</span>
+              <span className="text-base font-mono font-black text-slate-500 mb-3">{topPlayers[1].points} 分</span>
+              <div className="w-full bg-slate-100 h-36 rounded-t-2xl flex justify-center pt-5 relative border-t-8 border-slate-300 shadow-inner"><Medal className="text-slate-400 absolute -top-10 drop-shadow-md" size={48} /><span className="text-5xl font-black font-mono text-slate-300 opacity-50">2</span></div>
+            </div>
+          )}
+          {topPlayers[0] && (
+            <div className="flex flex-col items-center w-40 animate-in slide-in-from-bottom-4 relative z-20">
+              <Crown className="text-yellow-500 mb-2 animate-bounce drop-shadow-lg" size={48} />
+              <span className="text-sm text-yellow-700 font-mono font-black bg-yellow-50 px-3 py-1 rounded-full mb-2 border border-yellow-200 shadow-sm">{topPlayers[0].className}</span>
+              <span className="font-black text-3xl text-slate-900 mb-1.5 truncate w-full">{topPlayers[0].name}</span>
+              <span className="text-lg font-mono font-black text-yellow-600 mb-3">{topPlayers[0].points} 分</span>
+              <div className={`w-full bg-${color}-50 h-52 rounded-t-2xl flex justify-center pt-5 relative border-t-8 border-yellow-400 shadow-2xl`}><Medal className="text-yellow-400 absolute -top-12 drop-shadow-lg" size={64} /><span className="text-6xl font-black font-mono text-${color}-200 opacity-60">1</span></div>
+            </div>
+          )}
+          {topPlayers[2] && (
+            <div className="flex flex-col items-center w-32 animate-in slide-in-from-bottom-4 relative z-10" style={{animationDelay: '200ms'}}>
+              <span className="text-xs text-slate-500 font-mono font-bold bg-slate-50 px-3 py-1 rounded-full mb-2 border border-slate-200 shadow-sm">{topPlayers[2].className}</span>
+              <span className="font-black text-slate-800 mb-1.5 truncate w-full text-xl">{topPlayers[2].name}</span>
+              <span className="text-base font-mono font-black text-slate-500 mb-3">{topPlayers[2].points} 分</span>
+              <div className="w-full bg-slate-50 h-28 rounded-t-2xl flex justify-center pt-5 relative border-t-8 border-amber-600 shadow-inner"><Medal className="text-amber-600 absolute -top-10 drop-shadow-md" size={44} /><span className="text-5xl font-black font-mono text-slate-300 opacity-50">3</span></div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Results({ phase, players, matches }) {
+  if (phase !== 'completed') {
+    return (
+      <div className="flex flex-col items-center justify-center h-[60vh] text-slate-400 animate-in fade-in">
+        <Lock size={80} className="mb-6 text-slate-200" />
+        <h2 className="text-3xl font-black tracking-widest mb-3 text-slate-600">成绩大厅未开放</h2>
+        <p className="text-base font-bold tracking-widest bg-slate-100 px-6 py-2 rounded-full text-slate-500">请等待裁判长完成最终数据结算...</p>
+      </div>
+    );
+  }
+  const getTop3 = (g) => {
+    const groupPlayers = players.filter(p=>p.group===g);
+    const groupMatches = matches.filter(m=>m.group===g);
+    return getGroupLeaderboard(groupPlayers, groupMatches).slice(0,3);
+  };
+  return (
+    <div className="space-y-10 relative">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-blue-100 rounded-[100%] blur-[120px] pointer-events-none z-0"></div>
+      <div className="text-center py-12 bg-white border border-slate-200 rounded-3xl text-slate-800 shadow-xl animate-in slide-in-from-top-4 relative overflow-hidden z-10">
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-400 via-indigo-500 to-blue-400"></div>
+        <Trophy size={64} className="mx-auto mb-6 text-yellow-500 drop-shadow-lg relative z-10" />
+        <h1 className="text-4xl font-black tracking-widest text-slate-900 relative z-10">新廊华小国际象棋比赛</h1>
+        <p className="mt-4 text-slate-500 text-lg tracking-widest font-bold relative z-10">感谢所有选手的精彩表现！以下是最终荣誉榜单</p>
+        <div className="absolute right-10 bottom-[-40%] text-slate-50 opacity-60 text-[10rem] pointer-events-none z-0"><Chess /></div>
+      </div>
+      <div className="flex flex-col lg:flex-row gap-10 relative z-10">
+        <PodiumBox topPlayers={getTop3('boys')} title="男子组" color="indigo" />
+        <PodiumBox topPlayers={getTop3('girls')} title="女子组" color="pink" />
+      </div>
+    </div>
+  );
+}
+
+// ================= 自定义模态框 =================
+function CustomModal({ config, onClose }) {
+  const { type = 'alert', title = '提示', message, onConfirm } = config;
+  return (
+    <div className="fixed inset-0 z-[600] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200 p-4">
+      <div className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in duration-200">
+        <div className="p-8 relative">
+          <div className={`absolute top-0 left-0 w-full h-1.5 ${type === 'confirm' ? 'bg-amber-500' : 'bg-blue-600'}`}></div>
+          <div className="flex items-center space-x-4 mb-5 mt-2">
+            <div className={`p-3 rounded-2xl border ${type === 'confirm' ? 'bg-amber-50 text-amber-600 border-amber-100 shadow-sm' : 'bg-blue-50 text-blue-600 border-blue-100 shadow-sm'}`}><AlertCircle size={24} /></div>
+            <h3 className="text-2xl font-black text-slate-800 tracking-wide">{title}</h3>
+          </div>
+          <p className="text-slate-600 mb-8 leading-relaxed text-sm font-bold">{message}</p>
+          <div className="flex space-x-3 justify-end">
+            {type === 'confirm' && <button onClick={onClose} className="px-6 py-3 rounded-xl font-bold text-slate-600 bg-white hover:bg-slate-50 border border-slate-300 transition-all shadow-sm">取消</button>}
+            <button onClick={() => { if (onConfirm) onConfirm(); onClose(); }} className={`px-6 py-3 rounded-xl font-bold text-white transition-all shadow-md ${type === 'confirm' ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-600 hover:bg-blue-700'}`}>确定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
